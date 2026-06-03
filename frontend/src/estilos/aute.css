@@ -1,0 +1,100 @@
+@import "./variables.css";
+
+.contenedor-auth{
+
+    min-height:100vh;
+
+    display:flex;
+}
+
+.panel-info{
+
+    width:55%;
+
+    background:var(--color-primario);
+
+    color:white;
+
+    display:flex;
+    flex-direction:column;
+
+    justify-content:center;
+    align-items:center;
+
+    padding:50px;
+}
+
+.panel-info h1{
+
+    font-size:4rem;
+}
+
+.panel-info p{
+
+    margin-top:15px;
+
+    font-size:1.2rem;
+}
+
+.panel-formulario{
+
+    width:45%;
+
+    display:flex;
+
+    justify-content:center;
+    align-items:center;
+}
+
+.tarjeta{
+
+    width:400px;
+
+    background:white;
+
+    padding:40px;
+
+    border-radius:15px;
+
+    box-shadow:0 4px 15px rgba(0,0,0,.1);
+}
+
+.campo {
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 20px;
+}
+
+.campo label {
+    margin-bottom: 8px;
+    font-weight: 600;
+}
+
+.campo input {
+    padding: 12px;
+    border: 1px solid var(--color-secundario);
+    border-radius: 10px;
+    outline: none;
+}
+
+.campo input:focus {
+    border-color: var(--color-primario);
+}
+
+
+button{
+
+    width:100%;
+
+    padding:12px;
+
+    border:none;
+
+    border-radius:10px;
+
+    background:var(--color-primario);
+
+    color:white;
+
+    cursor:pointer;
+}
