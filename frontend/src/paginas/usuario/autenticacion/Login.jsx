@@ -2,50 +2,60 @@ import "../../../estilos/aute.css";
 
 function Login() {
   return (
-    <div className="contenedor-auth">
+    <div className="container-fluid min-vh-100">
+      <div className="row min-vh-100">
 
-      <div className="panel-info">
+        <div className="col-lg-6 d-flex flex-column justify-content-center align-items-center panel-info text-center">
+          <h1>EVENTCORE</h1>
+          <p>Sistema de Gestión de Eventos y Conferencias</p>
+        </div>
 
-        <h1>EVENTCORE</h1>
+        <div className="col-lg-6 d-flex justify-content-center align-items-center panel-formulario">
+          <div className="card shadow p-4 w-100" style={{ maxWidth: "450px" }}>
 
-        <p>
-          Sistema de Gestión de Eventos y Conferencias
-        </p>
+            <h2 className="text-center mb-4">
+              Iniciar Sesión
+            </h2>
+    <form>
+            <div className="mb-3">
+              <label className="form-label">
+                Correo Electrónico
+              </label>
 
-      </div>
+              <input
+                type="email"
+                className="form-control"
+                placeholder="Ingresa tu correo electrónico"
+                required
+              />
+            </div>
 
-      <div className="panel-formulario">
+            <div className="mb-3">
+              <label className="form-label">
+                Contraseña
+              </label>
 
-        <div className="tarjeta">
+              <input
+                type="password"
+                className="form-control"
+                placeholder="********"
+                required
+              />
+            </div>
 
-          <h2>Iniciar Sesión</h2>
+            <button className="btn btn-primary w-100">
+              Ingresar
+            </button>
 
-          <div className="campo">
-            <label>Correo Electrónico</label>
-
-            <input
-              type="email"
-              placeholder="mafer"
-            />
+            <p className="text-center mt-3">
+              No tienes una cuenta? {""}
+              <a href="/registro" class="link-secondary link-offset-2 link-underline-opacity-25 link-underline-opacity-100-hover">Regístrate aquí</a>
+              </p>
+        </form>
           </div>
-
-          <div className="campo">
-            <label>Contraseña</label>
-
-            <input
-              type="password"
-              placeholder="****"
-            />
-          </div>
-
-          <button type="submit">
-            Ingresar
-          </button>
-
         </div>
 
       </div>
-
     </div>
   );
 }
