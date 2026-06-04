@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"eventcore/config"
+	"eventcore/handlers"
 
 	"github.com/joho/godotenv"
 )
@@ -42,6 +43,9 @@ func main() {
 
 	// Endpoint para verificar la conexion a la BD
 	mux.HandleFunc("/api/ping-db", pingDBHandler)
+
+	// Endpoint autenticación
+	mux.HandleFunc("/api/auth/registro", handlers.RegistroAsistente)
 
 	// Obtener el puerto del servidor
 	port := os.Getenv("SERVER_PORT")
