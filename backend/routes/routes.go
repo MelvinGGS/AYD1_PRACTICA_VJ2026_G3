@@ -1,0 +1,3 @@
+// Package routes define las rutas de la API REST de EVENTCORE.
+// Aquí se agrupan y registran todos los endpoints del servidor.
+package routes
