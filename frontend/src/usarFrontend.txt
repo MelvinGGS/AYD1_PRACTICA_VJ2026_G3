@@ -8,7 +8,7 @@ REQUISITOS PARA EJECUTAR EL FRONTEND
 Pasos:
 
 1. Clonar el repositorio
-   git clone <URL_REPOSITORIO>
+   git clone repo
 
 
 2. Entrar a la carpeta del proyecto
@@ -16,6 +16,9 @@ Pasos:
 
 3. Instalar Bootstrap
    npm install bootstrap
+
+4. Instalar para las rutas
+   npm install react-router-dom
 
 4. Instalar dependencias
    npm install
@@ -25,5 +28,4 @@ Pasos:
 
 Notas:
 - No subir la carpeta node_modules.
-- Antes de trabajar ejecutar git pull.
 - El proyecto corre por defecto en http://localhost:5173/

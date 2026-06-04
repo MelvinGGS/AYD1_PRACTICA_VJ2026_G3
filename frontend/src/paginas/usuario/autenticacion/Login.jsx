@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom"; //para las rutas entre paginas
 import "../../../estilos/aute.css";
 
 function Login() {
@@ -16,42 +17,47 @@ function Login() {
             <h2 className="text-center mb-4">
               Iniciar Sesión
             </h2>
-    <form>
-            <div className="mb-3">
-              <label className="form-label">
-                Correo Electrónico
-              </label>
+            <form>
+              <div className="mb-3">
+                <label className="form-label">
+                  Correo Electrónico
+                </label>
 
-              <input
-                type="email"
-                className="form-control"
-                placeholder="Ingresa tu correo electrónico"
-                required
-              />
-            </div>
+                <input
+                  type="email"
+                  className="form-control"
+                  placeholder="Ingresa tu correo electrónico"
+                  required
+                />
+              </div>
 
-            <div className="mb-3">
-              <label className="form-label">
-                Contraseña
-              </label>
+              <div className="mb-3">
+                <label className="form-label">
+                  Contraseña
+                </label>
 
-              <input
-                type="password"
-                className="form-control"
-                placeholder="********"
-                required
-              />
-            </div>
+                <input
+                  type="password"
+                  className="form-control"
+                  placeholder="********"
+                  required
+                />
+              </div>
 
-            <button className="btn btn-primary w-100">
-              Ingresar
-            </button>
+              <button className="btn btn-primary w-100">
+                Ingresar
+              </button>
 
-            <p className="text-center mt-3">
-              No tienes una cuenta? {""}
-              <a href="/registro" class="link-secondary link-offset-2 link-underline-opacity-25 link-underline-opacity-100-hover">Regístrate aquí</a>
+              <p className="text-center mt-3">
+                No tienes una cuenta?{" "}
+                <Link
+                  to="/registro"
+                  className="link-secondary link-offset-2 link-underline-opacity-25 link-underline-opacity-100-hover"
+                >
+                  Regístrate aquí
+                </Link>
               </p>
-        </form>
+            </form>
           </div>
         </div>
 
