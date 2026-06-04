@@ -27,6 +27,7 @@
 .panel-info h1{
 
     font-size:4rem;
+    font-weight: bold;
 }
 
 .panel-info p{
@@ -46,55 +47,73 @@
     align-items:center;
 }
 
-.tarjeta{
+.card{
 
-    width:400px;
+   width: 100%;
 
-    background:white;
+    max-width: 400px;
 
-    padding:40px;
 
-    border-radius:15px;
+    background: white;
+    padding: 40px;
 
-    box-shadow:0 4px 15px rgba(0,0,0,.1);
+    border-radius: 15px !important;
+
+    border: none !important;
+    box-shadow: 0 4px 15px rgba(0,0,0,.1) !important;
 }
 
-.campo {
-    display: flex;
-    flex-direction: column;
-    margin-bottom: 20px;
+.form-control{
+    padding: 12px;
+    border: 1px solid var(--color-secundario);
+    border-radius: 10px;
 }
 
-.campo label {
+.control label {
     margin-bottom: 8px;
     font-weight: 600;
 }
 
-.campo input {
+.control input {
     padding: 12px;
     border: 1px solid var(--color-secundario);
     border-radius: 10px;
     outline: none;
 }
 
-.campo input:focus {
+.form-control:focus{
     border-color: var(--color-primario);
+    box-shadow: none;
 }
 
 
-button{
+.btn-primary{
+    width: 100%;
+    padding: 12px;
 
-    width:100%;
+    border: none;
+    border-radius: 10px;
 
-    padding:12px;
+    background: var(--color-primario) !important;
+    color: white;
+}
 
-    border:none;
+.btn-primary:hover{
+    background: var(--color-secundario) !important;
+}
 
-    border-radius:10px;
+/* para el responsive */
+@media (max-width: 991px){
 
-    background:var(--color-primario);
+    .panel-info{
+        padding: 30px;
+    }
 
-    color:white;
+    .panel-info h1{
+        font-size: 3rem;
+    }
 
-    cursor:pointer;
+    .card{
+        max-width: 90%;
+    }
 }
