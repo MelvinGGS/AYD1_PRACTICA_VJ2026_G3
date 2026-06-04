@@ -1,7 +1,22 @@
-import { Link } from "react-router-dom"; //para las rutas entre paginas
+import { useState } from "react";
+import { Link } from "react-router-dom";
 import "../../../estilos/aute.css";
 
 function Login() {
+
+  const [validado, setValidado] = useState(false);
+
+  const manejarSubmit = (e) => {
+    const formulario = e.currentTarget;
+
+    if (!formulario.checkValidity()) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+
+    setValidado(true);
+  };
+
   return (
     <div className="container-fluid min-vh-100">
       <div className="row min-vh-100">
@@ -12,12 +27,21 @@ function Login() {
         </div>
 
         <div className="col-lg-6 d-flex justify-content-center align-items-center panel-formulario">
-          <div className="card shadow p-4 w-100" style={{ maxWidth: "450px" }}>
+          <div
+            className="card shadow p-4 w-100"
+            style={{ maxWidth: "450px" }}
+          >
 
             <h2 className="text-center mb-4">
               Iniciar Sesión
             </h2>
-            <form>
+
+            <form
+              noValidate
+              className={validado ? "was-validated" : ""}
+              onSubmit={manejarSubmit}
+            >
+
               <div className="mb-3">
                 <label className="form-label">
                   Correo Electrónico
@@ -29,6 +53,10 @@ function Login() {
                   placeholder="Ingresa tu correo electrónico"
                   required
                 />
+
+                <div className="invalid-feedback">
+                  Se debe ingresar un correo electrónico válido.
+                </div>
               </div>
 
               <div className="mb-3">
@@ -40,11 +68,19 @@ function Login() {
                   type="password"
                   className="form-control"
                   placeholder="********"
+                  minLength="8"
                   required
                 />
+
+                <div className="invalid-feedback">
+                  La contraseña debe tener al menos 8 caracteres.
+                </div>
               </div>
 
-              <button className="btn btn-primary w-100">
+              <button
+                type="submit"
+                className="btn btn-primary w-100"
+              >
                 Ingresar
               </button>
 
@@ -57,7 +93,9 @@ function Login() {
                   Regístrate aquí
                 </Link>
               </p>
+
             </form>
+
           </div>
         </div>
 
