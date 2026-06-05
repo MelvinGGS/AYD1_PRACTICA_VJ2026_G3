@@ -10,7 +10,7 @@ const AdminLayout = ({ children, titulo }) => {
         <div className="admin-sidebar-header">EVENTCORE</div>
         <nav className="admin-nav">
           <Link to="/dashboard">Dashboard</Link>
-          <Link to="#">Gestión Usuarios</Link>
+          <Link to="/admin/usuarios">Gestión Usuarios</Link>
           <Link to="#">Eventos y Sesiones</Link>
           <Link to="#">Ponentes</Link>
           <Link to="#">Pagos y Reportes</Link>
