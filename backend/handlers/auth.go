@@ -9,9 +9,9 @@ import (
 
 	"golang.org/x/crypto/bcrypt"
 	
-	// Importamos los paquetes de tu propio proyecto
 	"eventcore/config" 
 	"eventcore/models" 
+	"eventcore/utils"
 )
 
 // generarToken crea un string aleatorio para la confirmación de correo
@@ -62,7 +62,7 @@ func RegistroAsistente(w http.ResponseWriter, r *http.Request) {
 		VALUES (@p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, 'asistente', 0, 1, @p9)
 	`
 
-	// Usamos config.DB directamente, que fue inicializado en main.go
+	// usamos ExecContext para ejecutar la consulta con los parámetros nombrados
 	_, err = config.DB.ExecContext(r.Context(), query,
 		sql.Named("p1", req.NombreCompleto),
 		sql.Named("p2", req.CorreoElectronico),
@@ -80,9 +80,59 @@ func RegistroAsistente(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// enviar correo con token
+	errCorreo := utils.EnviarCorreoConfirmacion(req.CorreoElectronico, tokenConfirmacion)
+	if errCorreo != nil {
+		http.Error(w, "Usuario creado, pero hubo un error al enviar el correo de confirmación", http.StatusInternalServerError)
+		return
+	}
+
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusCreated)
 	json.NewEncoder(w).Encode(map[string]string{
 		"mensaje": "Usuario registrado exitosamente. Revisa tu correo.",
+	})
+}
+
+// funcion para confirmar el correo y activar la cuenta
+func ConfirmarCorreo(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		http.Error(w, "Método no permitido", http.StatusMethodNotAllowed)
+		return
+	}
+
+	// esto obtiene el token 
+	token := r.URL.Query().Get("token")
+	if token == "" {
+		http.Error(w, "Token no proporcionado", http.StatusBadRequest)
+		return
+	}
+
+	// Solo actualizamos si el token coincide y el correo aún no está confirmado
+	query := `
+		UPDATE Usuarios 
+		SET correo_confirmado = 1 
+		WHERE token_confirmacion = @p1 AND correo_confirmado = 0
+	`
+
+	// ejecutamos consulta
+	resultado, err := config.DB.ExecContext(r.Context(), query, sql.Named("p1", token))
+	if err != nil {
+		http.Error(w, "Error al procesar la confirmación en la base de datos", http.StatusInternalServerError)
+		return
+	}
+
+	// verificar si se actualizó algún registro (es decir, si el token era válido y el correo no estaba confirmado)
+	filasAfectadas, err := resultado.RowsAffected()
+	if err != nil || filasAfectadas == 0 {
+		http.Error(w, "Token inválido o el correo ya fue confirmado anteriormente", http.StatusBadRequest)
+		return
+	}
+
+	// respuesta exitosa
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(map[string]string{
+		"mensaje": "Correo confirmado exitosamente. Ya puedes iniciar sesión.",
 	})
 }

@@ -47,6 +47,9 @@ func main() {
 	// Endpoint autenticación
 	mux.HandleFunc("/api/auth/registro", handlers.RegistroAsistente)
 
+	// Endpoint para confirmación de correo
+	mux.HandleFunc("/api/auth/confirmar", handlers.ConfirmarCorreo)
+
 	// Obtener el puerto del servidor
 	port := os.Getenv("SERVER_PORT")
 	if port == "" {
