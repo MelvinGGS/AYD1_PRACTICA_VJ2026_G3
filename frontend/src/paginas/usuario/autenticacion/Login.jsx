@@ -1,8 +1,11 @@
+import { useNavigate } from 'react-router-dom';
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import "../../../estilos/aute.css";
 
 function Login() {
+
+  const navigate = useNavigate();
 
   const [validado, setValidado] = useState(false);
 
@@ -15,6 +18,7 @@ function Login() {
     }
 
     setValidado(true);
+    navigate('/dashboard');
   };
 
   return (
