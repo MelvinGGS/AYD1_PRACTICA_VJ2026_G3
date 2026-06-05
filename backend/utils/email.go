@@ -1,31 +1,88 @@
 package utils
 
 import (
+	"bytes"
 	"fmt"
+	"html/template"
+	"log"
 	"net/smtp"
 	"os"
+	"path/filepath"
+	"runtime"
 )
 
-// EnviarCorreoConfirmacion conecta con Gmail y envía el token al asistente
-func EnviarCorreoConfirmacion(destinatario string, token string) error {
+// obtenerRutaPlantillas devuelve la ruta
+func obtenerRutaPlantillas() string {
+	_, archivoActual, _, _ := runtime.Caller(0)
+	dirActual := filepath.Dir(archivoActual)
+	return filepath.Join(dirActual, "Plantillas")
+}
+
+// EnviarCorreoHTML envia un correo electronico utilizando una plantilla HTML.
+func EnviarCorreoHTML(destinatario, asunto, archivoPlantilla string, datos interface{}) error {
 	remitente := os.Getenv("SMTP_USER")
 	password := os.Getenv("SMTP_PASS")
-	
-	// Configuración de Gmail
-	host := "smtp.gmail.com"
-	puerto := "587"
+	host := os.Getenv("SMTP_HOST")
+	puerto := os.Getenv("SMTP_PORT")
 
-	// Autenticación
+	if remitente == "" || password == "" {
+		return fmt.Errorf("faltan credenciales SMTP: SMTP_USER o SMTP_PASS no configurados en .env")
+	}
+	if host == "" {
+		host = "smtp.gmail.com"
+	}
+	if puerto == "" {
+		puerto = "587"
+	}
+
+	// Construir la ruta completa a la plantilla
+	rutaPlantilla := filepath.Join(obtenerRutaPlantillas(), archivoPlantilla)
+
+	// Parsear la plantilla HTML
+	t, err := template.ParseFiles(rutaPlantilla)
+	if err != nil {
+		return fmt.Errorf("error al parsear la plantilla %s: %v", archivoPlantilla, err)
+	}
+
+	// Ejecutar el template inyectando los datos del struct
+	var cuerpoHTML bytes.Buffer
+	if err := t.Execute(&cuerpoHTML, datos); err != nil {
+		return fmt.Errorf("error al ejecutar la plantilla %s: %v", archivoPlantilla, err)
+	}
+
+	// Armar los headers del correo con soporte HTML
+	headers := fmt.Sprintf(
+		"From: EVENTCORE <%s>\r\nTo: %s\r\nSubject: %s\r\nMIME-Version: 1.0\r\nContent-Type: text/html; charset=UTF-8\r\n\r\n",
+		remitente, destinatario, asunto,
+	)
+
+	mensaje := []byte(headers + cuerpoHTML.String())
+
+	// Autenticacion y envio
 	auth := smtp.PlainAuth("", remitente, password, host)
+	err = smtp.SendMail(host+":"+puerto, auth, remitente, []string{destinatario}, mensaje)
+	if err != nil {
+		return fmt.Errorf("error al enviar el correo a %s: %v", destinatario, err)
+	}
 
-	// Estructura del correo
-	asunto := "Subject: Confirma tu cuenta en EVENTCORE\n"
-	mime := "MIME-version: 1.0;\nContent-Type: text/plain; charset=\"UTF-8\";\n\n"
-	cuerpo := fmt.Sprintf("¡Hola!\n\nGracias por registrarte en EVENTCORE. Tu código de confirmación es:\n\n%s\n\nCopia y pega este código en la plataforma para activar tu cuenta.", token)
-	
-	mensaje := []byte(asunto + mime + cuerpo)
+	log.Printf("[EMAIL] Correo enviado exitosamente a %s (plantilla: %s)", destinatario, archivoPlantilla)
+	return nil
+}
 
-	// Envío del correo usando net/smtp
-	err := smtp.SendMail(host+":"+puerto, auth, remitente, []string{destinatario}, mensaje)
-	return err
+// EnviarCorreoConfirmacion envia el correo de confirmacion de cuenta
+func EnviarCorreoConfirmacion(destinatario, nombreUsuario, token string) error {
+	datos := struct {
+		NombreUsuario      string
+		CodigoConfirmacion string
+	}{
+		NombreUsuario:      nombreUsuario,
+		CodigoConfirmacion: token,
+	}
+
+	return EnviarCorreoHTML(
+		destinatario,
+		"Confirma tu cuenta en EVENTCORE",
+		"email-confirmacion-correo.html",
+		datos,
+	)
 }

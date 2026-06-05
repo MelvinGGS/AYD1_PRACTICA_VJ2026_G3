@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/hex"
 	"encoding/json"
+	"log"
 	"net/http"
 
 	"golang.org/x/crypto/bcrypt"
@@ -81,10 +82,10 @@ func RegistroAsistente(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// enviar correo con token
-	errCorreo := utils.EnviarCorreoConfirmacion(req.CorreoElectronico, tokenConfirmacion)
+	errCorreo := utils.EnviarCorreoConfirmacion(req.CorreoElectronico, req.NombreCompleto, tokenConfirmacion)
 	if errCorreo != nil {
-		http.Error(w, "Usuario creado, pero hubo un error al enviar el correo de confirmación", http.StatusInternalServerError)
-		return
+		// El usuario ya fue creado, logueamos el error pero no bloqueamos el registro
+		log.Printf("[ERROR] No se pudo enviar el correo de confirmacion a %s: %v", req.CorreoElectronico, errCorreo)
 	}
 
 	w.Header().Set("Content-Type", "application/json")

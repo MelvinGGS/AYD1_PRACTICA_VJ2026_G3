@@ -1,5 +1,4 @@
 // Package routes define las rutas de la API REST de EVENTCORE.
-// Aquí se agrupan y registran todos los endpoints del servidor.
+// Aqui se agrupan y registran todos los endpoints del servidor.
+// Por ahora las rutas estan registradas directamente en main.go.
 package routes
-
-http.HandleFunc("/api/auth/registro", handlers.RegistroAsistente(db))
