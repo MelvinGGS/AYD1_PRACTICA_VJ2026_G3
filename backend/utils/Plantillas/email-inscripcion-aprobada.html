@@ -1,0 +1,188 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tu Boleto de Entrada - EVENTCORE</title>
+</head>
+<body style="margin: 0; padding: 0; background-color: #D4DDE2; font-family: Arial, Helvetica, sans-serif;">
+    <!-- Tabla contenedora principal -->
+    <table border="0" cellpadding="0" cellspacing="0" width="100%" style="background-color: #D4DDE2;">
+        <tbody>
+            <tr>
+                <td align="center" style="padding: 40px 10px;">
+                    <!-- Tabla del contenido principal -->
+                    <table border="0" cellpadding="0" cellspacing="0" width="600" style="max-width: 600px; background-color: #FFFFFF; border-radius: 12px;">
+                        <tbody>
+                            <!-- Header con logo -->
+                            <tr>
+                                <td align="center" style="background-color: #5C7E8F; padding: 30px 40px; border-radius: 12px 12px 0 0;">
+                                    <table border="0" cellpadding="0" cellspacing="0" width="100%">
+                                        <tbody>
+                                            <tr>
+                                                <td align="center">
+                                                    <h1 style="margin: 0; color: #FFFFFF; font-size: 28px; font-weight: bold; letter-spacing: 2px;">EVENTCORE</h1>
+                                                </td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </td>
+                            </tr>
+                            <!-- Mensaje de bienvenida -->
+                            <tr>
+                                <td style="padding: 40px 40px 20px 40px;">
+                                    <table border="0" cellpadding="0" cellspacing="0" width="100%">
+                                        <tbody>
+                                            <tr>
+                                                <td align="center">
+                                                    <h2 style="margin: 0 0 10px 0; color: #5C7E8F; font-size: 24px; font-weight: bold;">¡Inscripción Confirmada!</h2>
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td align="center" style="color: #A2A2A2; font-size: 16px; line-height: 24px; padding-bottom: 10px;">
+                                                    Hola <strong style="color: #5C7E8F;">{{.NombreUsuario}}</strong>, tu lugar está asegurado.
+                                                </td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </td>
+                            </tr>
+                            <!-- Boleto / Ticket -->
+                            <tr>
+                                <td style="padding: 0 40px 30px 40px;">
+                                    <table border="0" cellpadding="0" cellspacing="0" width="100%" style="border: 2px dashed #5C7E8F; border-radius: 12px; overflow: hidden;">
+                                        <tbody>
+                                            <!-- Encabezado del ticket -->
+                                            <tr>
+                                                <td style="background-color: #5C7E8F; padding: 20px; text-align: center;">
+                                                    <table border="0" cellpadding="0" cellspacing="0" width="100%">
+                                                        <tbody>
+                                                            <tr>
+                                                                <td align="center">
+                                                                    <span style="color: #D4DDE2; font-size: 12px; text-transform: uppercase; letter-spacing: 2px;">Boleto de Entrada</span>
+                                                                </td>
+                                                            </tr>
+                                                            <tr>
+                                                                <td align="center" style="padding-top: 8px;">
+                                                                    <h3 style="margin: 0; color: #FFFFFF; font-size: 22px; font-weight: bold;">{{.NombreEvento}}</h3>
+                                                                </td>
+                                                            </tr>
+                                                        </tbody>
+                                                    </table>
+                                                </td>
+                                            </tr>
+                                            <!-- Detalles del evento -->
+                                            <tr>
+                                                <td style="background-color: #FFFFFF; padding: 25px 20px;">
+                                                    <table border="0" cellpadding="0" cellspacing="0" width="100%">
+                                                        <tbody>
+                                                            <!-- Fecha -->
+                                                            <tr>
+                                                                <td width="40%" style="padding: 10px 0; border-bottom: 1px solid #D4DDE2;">
+                                                                    <span style="color: #A2A2A2; font-size: 13px; text-transform: uppercase;">Fecha</span>
+                                                                </td>
+                                                                <td width="60%" style="padding: 10px 0; border-bottom: 1px solid #D4DDE2; text-align: right;">
+                                                                    <span style="color: #5C7E8F; font-size: 15px; font-weight: bold;">{{.FechaInicio}}</span>
+                                                                </td>
+                                                            </tr>
+                                                            <!-- Hora -->
+                                                            <tr>
+                                                                <td width="40%" style="padding: 10px 0; border-bottom: 1px solid #D4DDE2;">
+                                                                    <span style="color: #A2A2A2; font-size: 13px; text-transform: uppercase;">Hora</span>
+                                                                </td>
+                                                                <td width="60%" style="padding: 10px 0; border-bottom: 1px solid #D4DDE2; text-align: right;">
+                                                                    <span style="color: #5C7E8F; font-size: 15px; font-weight: bold;">{{.HoraInicio}}</span>
+                                                                </td>
+                                                            </tr>
+                                                            <!-- Lugar -->
+                                                            <tr>
+                                                                <td width="40%" style="padding: 10px 0; border-bottom: 1px solid #D4DDE2;">
+                                                                    <span style="color: #A2A2A2; font-size: 13px; text-transform: uppercase;">Lugar / Enlace</span>
+                                                                </td>
+                                                                <td width="60%" style="padding: 10px 0; border-bottom: 1px solid #D4DDE2; text-align: right;">
+                                                                    <span style="color: #5C7E8F; font-size: 15px; font-weight: bold;">{{.LugarOEnlace}}</span>
+                                                                </td>
+                                                            </tr>
+                                                            <!-- Tipo de entrada -->
+                                                            <tr>
+                                                                <td width="40%" style="padding: 10px 0;">
+                                                                    <span style="color: #A2A2A2; font-size: 13px; text-transform: uppercase;">Tipo de Entrada</span>
+                                                                </td>
+                                                                <td width="60%" style="padding: 10px 0; text-align: right;">
+                                                                    <table border="0" cellpadding="0" cellspacing="0" align="right">
+                                                                        <tbody>
+                                                                            <tr>
+                                                                                <td style="background-color: #5C7E8F; padding: 6px 14px; border-radius: 20px;">
+                                                                                    <span style="color: #FFFFFF; font-size: 13px; font-weight: bold;">{{.TipoEntrada}}</span>
+                                                                                </td>
+                                                                            </tr>
+                                                                        </tbody>
+                                                                    </table>
+                                                                </td>
+                                                            </tr>
+                                                        </tbody>
+                                                    </table>
+                                                </td>
+                                            </tr>
+                                            <!-- Línea decorativa de ticket -->
+                                            <tr>
+                                                <td style="padding: 0 20px;">
+                                                    <table border="0" cellpadding="0" cellspacing="0" width="100%">
+                                                        <tbody>
+                                                            <tr>
+                                                                <td style="border-top: 2px dashed #D4DDE2;">&nbsp;</td>
+                                                            </tr>
+                                                        </tbody>
+                                                    </table>
+                                                </td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </td>
+                            </tr>
+                            <!-- Información adicional -->
+                            <tr>
+                                <td style="padding: 0 40px 40px 40px;">
+                                    <table border="0" cellpadding="0" cellspacing="0" width="100%">
+                                        <tbody>
+                                            <tr>
+                                                <td style="color: #A2A2A2; font-size: 14px; line-height: 22px; padding-bottom: 15px;">
+                                                    Presenta este correo o una captura de pantalla del boleto al momento de ingresar al evento. Te recomendamos llegar con 15 minutos de anticipación.
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td style="color: #A2A2A2; font-size: 13px; line-height: 20px; border-top: 1px solid #D4DDE2; padding-top: 15px;">
+                                                    <strong style="color: #5C7E8F;">¿Tienes dudas?</strong> Contacta al organizador del evento a través de la plataforma EVENTCORE.
+                                                </td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </td>
+                            </tr>
+                            <!-- Footer -->
+                            <tr>
+                                <td style="background-color: #5C7E8F; padding: 25px 40px; border-radius: 0 0 12px 12px;">
+                                    <table border="0" cellpadding="0" cellspacing="0" width="100%">
+                                        <tbody>
+                                            <tr>
+                                                <td align="center" style="color: #FFFFFF; font-size: 12px; line-height: 18px;">
+                                                    &copy; 2024 EVENTCORE. Todos los derechos reservados.
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td align="center" style="color: #D4DDE2; font-size: 11px; line-height: 16px; padding-top: 10px;">
+                                                    Este es un correo automático, por favor no respondas a este mensaje.
+                                                </td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+</body>
+</html>
