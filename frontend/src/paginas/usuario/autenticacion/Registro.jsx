@@ -1,16 +1,20 @@
 import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import "../../../estilos/aute.css";
 
 function Registro() {
 
+    const navigate = useNavigate();
     const [validado, setValidado] = useState(false);
 
     const manejarSubmit = (e) => {
         const formulario = e.currentTarget;
 
+        e.preventDefault();
         if (!formulario.checkValidity()) {
-            e.preventDefault();
             e.stopPropagation();
+        } else {
+            navigate('/confirmar-correo');
         }
 
         setValidado(true);
@@ -188,12 +192,12 @@ function Registro() {
 
                             <p className="text-center mt-3">
                                 ¿Ya tienes una cuenta?{" "}
-                                <a
-                                    href="/"
+                                <Link
+                                    to="/"
                                     className="link-secondary link-offset-2 link-underline-opacity-25 link-underline-opacity-100-hover"
                                 >
                                     Inicia sesión
-                                </a>
+                                </Link>
                             </p>
 
                         </form>

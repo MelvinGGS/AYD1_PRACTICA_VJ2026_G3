@@ -6,12 +6,16 @@ const GestionUsuarios = () => {
   const [usuarioEditando, setUsuarioEditando] = useState(null);
   const [busqueda, setBusqueda] = useState("");
 
-  const usuarios = [
-    { id: 1, nombre: 'Juan Pérez', correo: 'juan@ejemplo.com', telefono: '45879632', institucion: 'USAC', pais: 'Guatemala', rol: 'Asistente', cargo: 'Estudiante' },
-    { id: 2, nombre: 'Ana López', correo: 'ana@ejemplo.com', telefono: '54127896', institucion: 'Empresa Privada', pais: 'Guatemala', rol: 'Administrador', cargo: 'Gerente' }
-  ];
+  // Modal de confirmacion para eliminar
+  const [modalEliminar, setModalEliminar] = useState(false);
+  const [usuarioEliminar, setUsuarioEliminar] = useState(null);
 
-  // Lógica del buscador
+  const [usuarios, setUsuarios] = useState([
+    { id: 1, nombre: 'Juan Perez', correo: 'juan@ejemplo.com', telefono: '45879632', institucion: 'USAC', pais: 'Guatemala', rol: 'Asistente', cargo: 'Estudiante' },
+    { id: 2, nombre: 'Ana Lopez', correo: 'ana@ejemplo.com', telefono: '54127896', institucion: 'Empresa Privada', pais: 'Guatemala', rol: 'Administrador', cargo: 'Gerente' }
+  ]);
+
+  // Logica del buscador
   const usuariosFiltrados = usuarios.filter(user => 
     user.nombre.toLowerCase().includes(busqueda.toLowerCase())
   );
@@ -32,8 +36,19 @@ const GestionUsuarios = () => {
     cerrarModal();
   };
 
+  const confirmarEliminar = (usuario) => {
+    setUsuarioEliminar(usuario);
+    setModalEliminar(true);
+  };
+
+  const eliminarUsuario = () => {
+    setUsuarios(usuarios.filter(u => u.id !== usuarioEliminar.id));
+    setModalEliminar(false);
+    setUsuarioEliminar(null);
+  };
+
   return (
-    <AdminLayout titulo="Gestión de Usuarios">
+    <AdminLayout titulo="Gestion de Usuarios">
       <div style={{ backgroundColor: 'var(--frosted-white)', padding: '20px', borderRadius: '8px', boxShadow: '0 2px 4px rgba(0,0,0,0.1)' }}>
         
         <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '20px', alignItems: 'center' }}>
@@ -60,8 +75,9 @@ const GestionUsuarios = () => {
             <tr style={{ backgroundColor: 'var(--frosted-light)', color: 'var(--text-dark)', textAlign: 'left' }}>
               <th style={{ padding: '12px', borderBottom: '2px solid var(--frosted-gray)' }}>Nombre</th>
               <th style={{ padding: '12px', borderBottom: '2px solid var(--frosted-gray)' }}>Correo</th>
-              <th style={{ padding: '12px', borderBottom: '2px solid var(--frosted-gray)' }}>Institución</th>
-              <th style={{ padding: '12px', borderBottom: '2px solid var(--frosted-gray)' }}>País</th>
+              <th style={{ padding: '12px', borderBottom: '2px solid var(--frosted-gray)' }}>Institucion</th>
+              <th style={{ padding: '12px', borderBottom: '2px solid var(--frosted-gray)' }}>Pais</th>
+              <th style={{ padding: '12px', borderBottom: '2px solid var(--frosted-gray)' }}>Rol</th>
               <th style={{ padding: '12px', borderBottom: '2px solid var(--frosted-gray)' }}>Acciones</th>
             </tr>
           </thead>
@@ -74,8 +90,13 @@ const GestionUsuarios = () => {
                 <td style={{ padding: '12px' }}>{user.institucion}</td>
                 <td style={{ padding: '12px' }}>{user.pais}</td>
                 <td style={{ padding: '12px' }}>
+                  <span style={{ backgroundColor: user.rol === 'Administrador' ? '#cce5ff' : '#d4edda', color: user.rol === 'Administrador' ? '#004085' : '#155724', padding: '4px 8px', borderRadius: '4px', fontSize: '12px', fontWeight: 'bold' }}>
+                    {user.rol}
+                  </span>
+                </td>
+                <td style={{ padding: '12px' }}>
                   <button onClick={() => abrirModal(user)} style={{ marginRight: '10px', padding: '5px 10px', cursor: 'pointer', backgroundColor: 'var(--frosted-gray)', border: 'none', color: 'white', borderRadius: '3px' }}>Editar</button>
-                  <button onClick={() => window.confirm('¿Estás segura de que deseas eliminar este usuario?')} style={{ padding: '5px 10px', cursor: 'pointer', backgroundColor: '#ff4d4d', border: 'none', color: 'white', borderRadius: '3px' }}>Eliminar</button>
+                  <button onClick={() => confirmarEliminar(user)} style={{ padding: '5px 10px', cursor: 'pointer', backgroundColor: '#ff4d4d', border: 'none', color: 'white', borderRadius: '3px' }}>Eliminar</button>
                 </td>
               </tr>
             ))}
@@ -84,7 +105,7 @@ const GestionUsuarios = () => {
 
       </div>
 
-      {/* MODAL EMERGENTE */}
+      {/* MODAL CREAR/EDITAR USUARIO */}
       {modalAbierto && (
         <div style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', backgroundColor: 'rgba(0, 0, 0, 0.5)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1000 }}>
           <div style={{ backgroundColor: 'var(--frosted-white)', padding: '30px', borderRadius: '8px', width: '500px', maxHeight: '90vh', overflowY: 'auto', boxShadow: '0 4px 15px rgba(0,0,0,0.2)' }}>
@@ -101,40 +122,49 @@ const GestionUsuarios = () => {
               </div>
 
               <div>
-                <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold' }}>Correo electrónico *</label>
+                <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold' }}>Correo electronico *</label>
                 <input type="email" required defaultValue={usuarioEditando ? usuarioEditando.correo : ''} style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--frosted-gray)' }} />
               </div>
 
               {!usuarioEditando && (
                 <div>
-                  <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold' }}>Contraseña *</label>
+                  <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold' }}>Contrasena *</label>
                   <input type="password" required style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--frosted-gray)' }} />
                 </div>
               )}
 
               <div style={{ display: 'flex', gap: '10px' }}>
                 <div style={{ flex: 1 }}>
-                  <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold' }}>Teléfono *</label>
+                  <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold' }}>Telefono *</label>
                   <input type="tel" required defaultValue={usuarioEditando ? usuarioEditando.telefono : ''} style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--frosted-gray)' }} />
                 </div>
                 <div style={{ flex: 1 }}>
-                  <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold' }}>País de residencia *</label>
+                  <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold' }}>Pais de residencia *</label>
                   <input type="text" required defaultValue={usuarioEditando ? usuarioEditando.pais : ''} style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--frosted-gray)' }} />
                 </div>
               </div>
 
               <div>
-                <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold' }}>Organización o institución *</label>
+                <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold' }}>Organizacion o institucion *</label>
                 <input type="text" required defaultValue={usuarioEditando ? usuarioEditando.institucion : ''} style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--frosted-gray)' }} />
               </div>
 
-              <div>
-                <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold' }}>Cargo o puesto</label>
-                <input type="text" defaultValue={usuarioEditando ? usuarioEditando.cargo : ''} style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--frosted-gray)' }} />
+              <div style={{ display: 'flex', gap: '10px' }}>
+                <div style={{ flex: 1 }}>
+                  <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold' }}>Cargo o puesto</label>
+                  <input type="text" defaultValue={usuarioEditando ? usuarioEditando.cargo : ''} style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--frosted-gray)' }} />
+                </div>
+                <div style={{ flex: 1 }}>
+                  <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold' }}>Rol *</label>
+                  <select required defaultValue={usuarioEditando ? usuarioEditando.rol : 'Asistente'} style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--frosted-gray)' }}>
+                    <option value="Asistente">Asistente</option>
+                    <option value="Administrador">Administrador</option>
+                  </select>
+                </div>
               </div>
 
               <div>
-                <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold' }}>Fotografía de perfil {!usuarioEditando && '*'}</label>
+                <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold' }}>Fotografia de perfil {!usuarioEditando && '*'}</label>
                 <input type="file" required={!usuarioEditando} accept="image/*" style={{ width: '100%', padding: '8px' }} />
               </div>
 
@@ -148,6 +178,26 @@ const GestionUsuarios = () => {
               </div>
 
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL DE CONFIRMACION PARA ELIMINAR */}
+      {modalEliminar && (
+        <div style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', backgroundColor: 'rgba(0, 0, 0, 0.5)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1000 }}>
+          <div style={{ backgroundColor: 'var(--frosted-white)', padding: '30px', borderRadius: '8px', width: '400px', boxShadow: '0 4px 15px rgba(0,0,0,0.2)', textAlign: 'center' }}>
+            <h3 style={{ color: '#ff4d4d', marginBottom: '15px' }}>Eliminar Usuario</h3>
+            <p style={{ color: '#333', marginBottom: '25px' }}>
+              Estas seguro de que deseas eliminar al usuario <strong>{usuarioEliminar?.nombre}</strong>?
+            </p>
+            <div style={{ display: 'flex', justifyContent: 'center', gap: '10px' }}>
+              <button onClick={() => { setModalEliminar(false); setUsuarioEliminar(null); }} style={{ padding: '10px 20px', backgroundColor: 'var(--frosted-gray)', color: 'white', border: 'none', borderRadius: '5px', cursor: 'pointer', fontWeight: 'bold' }}>
+                Cancelar
+              </button>
+              <button onClick={eliminarUsuario} style={{ padding: '10px 20px', backgroundColor: '#ff4d4d', color: 'white', border: 'none', borderRadius: '5px', cursor: 'pointer', fontWeight: 'bold' }}>
+                Eliminar
+              </button>
+            </div>
           </div>
         </div>
       )}
