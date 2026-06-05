@@ -11,6 +11,7 @@ import (
 	
 	"eventcore/config" 
 	"eventcore/models" 
+	"eventcore/utils"
 )
 
 // generarToken crea un string aleatorio para la confirmación de correo
@@ -76,6 +77,13 @@ func RegistroAsistente(w http.ResponseWriter, r *http.Request) {
 
 	if err != nil {
 		http.Error(w, "Error al registrar el usuario", http.StatusInternalServerError)
+		return
+	}
+
+	// enviar correo con token
+	errCorreo := utils.EnviarCorreoConfirmacion(req.CorreoElectronico, tokenConfirmacion)
+	if errCorreo != nil {
+		http.Error(w, "Usuario creado, pero hubo un error al enviar el correo de confirmación", http.StatusInternalServerError)
 		return
 	}
 
