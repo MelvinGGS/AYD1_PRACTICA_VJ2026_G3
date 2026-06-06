@@ -1,0 +1,214 @@
+@import "./variables.css";
+
+.pago-evento-contenedor{
+    align-items: flex-start;
+    display: grid;
+    gap: 22px;
+    grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
+}
+
+.pago-panel,
+.pago-resumen,
+.pago-vacio{
+    background-color: var(--color-blanco);
+    border-radius: var(--radio);
+}
+
+.pago-panel,
+.pago-resumen{
+    padding: 22px;
+}
+
+.pago-panel-header{
+    border-bottom: 1px solid var(--color-fondo);
+    margin-bottom: 20px;
+    padding-bottom: 12px;
+}
+
+.pago-panel-header h3,
+.pago-resumen h3,
+.pago-vacio h3{
+    color: var(--color-primario);
+    font-weight: 900;
+    margin-bottom: 6px;
+}
+
+.pago-panel-header p,
+.pago-vacio p{
+    color: #495057;
+    margin-bottom: 0;
+}
+
+.pago-metodos{
+    display: grid;
+    gap: 14px;
+    grid-template-columns: repeat(2, 1fr);
+    margin-bottom: 22px;
+}
+
+.pago-metodo{
+    border: 1px solid var(--color-secundario);
+    border-radius: var(--radio);
+    color: var(--color-primario);
+    cursor: pointer;
+    font-weight: 800;
+    padding: 16px;
+    text-align: center;
+}
+
+.pago-metodo input{
+    display: none;
+}
+
+.pago-metodo-activo{
+    background-color: var(--color-fondo);
+    border-color: var(--color-primario);
+}
+
+.pago-formulario{
+    background-color: #f8f9fa;
+    border: 1px solid #e9ecef;
+    border-radius: var(--radio);
+    padding: 16px;
+}
+
+.pago-formulario label{
+    color: var(--color-primario);
+    display: block;
+    font-weight: 800;
+    margin-bottom: 8px;
+}
+
+.pago-formulario select,
+.pago-formulario input{
+    border: 1px solid var(--color-secundario);
+    border-radius: 8px;
+    padding: 10px;
+    width: 100%;
+}
+
+.pago-formulario small{
+    color: #6c757d;
+    display: block;
+    margin-top: 12px;
+}
+
+.pago-transferencia{
+    background-color: var(--color-fondo);
+    border-radius: var(--radio);
+    color: var(--color-primario);
+    margin-bottom: 16px;
+    padding: 14px;
+}
+
+.pago-transferencia h4{
+    font-size: 1rem;
+    font-weight: 900;
+    margin-bottom: 8px;
+}
+
+.pago-transferencia p{
+    margin-bottom: 5px;
+}
+
+.pago-acciones{
+    display: flex;
+    gap: 12px;
+    justify-content: flex-end;
+    margin-top: 22px;
+}
+
+.btn-pago-primario,
+.btn-pago-secundario{
+    border-radius: var(--radio);
+    font-weight: 900;
+    padding: 10px 16px;
+}
+
+.btn-pago-primario{
+    background-color: var(--color-primario) !important;
+    border: 1px solid var(--color-primario) !important;
+    color: var(--color-blanco) !important;
+}
+
+.btn-pago-primario:hover{
+    background-color: #4f6d7d !important;
+    border-color: #4f6d7d !important;
+}
+
+.btn-pago-secundario{
+    background-color: var(--color-blanco);
+    border: 1px solid var(--color-secundario);
+    color: var(--color-primario);
+}
+
+.btn-pago-secundario:hover{
+    background-color: var(--color-fondo);
+    color: var(--color-primario);
+}
+
+.pago-resumen img{
+    border-radius: var(--radio);
+    height: 150px;
+    margin-bottom: 16px;
+    object-fit: cover;
+    width: 100%;
+}
+
+.pago-resumen-dato{
+    border-bottom: 1px solid var(--color-fondo);
+    margin-bottom: 14px;
+    padding-bottom: 14px;
+}
+
+.pago-resumen-dato span,
+.pago-total span{
+    color: #6c757d;
+    display: block;
+    font-size: .86rem;
+    margin-bottom: 3px;
+}
+
+.pago-resumen-dato strong{
+    color: #343a40;
+}
+
+.pago-total{
+    align-items: center;
+    display: flex;
+    justify-content: space-between;
+}
+
+.pago-total strong{
+    color: var(--color-primario);
+    font-size: 1.5rem;
+    font-weight: 900;
+}
+
+.pago-vacio{
+    margin: 0 auto;
+    max-width: 560px;
+    padding: 32px;
+    text-align: center;
+}
+
+@media (max-width: 992px){
+    .pago-evento-contenedor{
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 576px){
+    .pago-metodos,
+    .pago-acciones{
+        grid-template-columns: 1fr;
+    }
+
+    .pago-metodos{
+        display: grid;
+    }
+
+    .pago-acciones{
+        flex-direction: column;
+    }
+}

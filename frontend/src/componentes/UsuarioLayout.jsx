@@ -1,64 +1,119 @@
-import React from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import '../estilos/usuarioLayout.css';
+import { Link } from "react-router-dom";
+import "../estilos/usuarioLayout.css";
+import eventosIcon from "../assets/iconos/eventos.png";
+import ticketIcon from "../assets/iconos/ticket.png";
+import perfilIcon from "../assets/iconos/perfil.png";
+import ayudaIcon from "../assets/iconos/ayuda.png";
+import CerrarIcon from "../assets/iconos/cerrar.png";
 
-const UsuarioLayout = ({ children, titulo }) => {
-  const navigate = useNavigate();
+function UsuarioLayout({ children }) {
+    return (
+        <>
+            <nav className="navbar navbar-expand-lg navbar-usuario">
 
-  const manejarCerrarSesion = () => {
-    // Mas adelante, aqui se borraran los tokens de seguridad
-    navigate('/');
-  };
+                <div className="container">
 
-  return (
-    <div className="usuario-contenedor">
-      {/* Menu Lateral (Sidebar) */}
-      <aside className="usuario-sidebar">
-        <div className="usuario-sidebar-header">EVENTCORE</div>
-        <nav className="usuario-nav">
-          <Link to="/explorar-eventos">Explorar Eventos</Link>
-          <Link to="/mis-eventos">Mis Eventos</Link>
-          <Link to="/perfil">Mi Perfil</Link>
-        </nav>
-      </aside>
+                    <Link className="navbar-brand fw-bold" to="/eventos">
+                        EVENTCORE
+                    </Link>
 
-      {/* Area Principal */}
-      <div className="usuario-main">
-        {/* Barra Superior (Header) */}
-        <header className="usuario-header">
-          <h2 style={{ color: 'var(--color-primario)', margin: 0 }}>{titulo}</h2>
+                    <button
+                        className="navbar-toggler"
+                        type="button"
+                        data-bs-toggle="collapse"
+                        data-bs-target="#navbarUsuario"
+                    >
+                        <span className="navbar-toggler-icon"></span>
+                    </button>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
-            <span style={{ color: 'var(--color-secundario)', fontWeight: 'bold' }}>Usuario</span>
+                    <div
+                        className="collapse navbar-collapse"
+                        id="navbarUsuario"
+                    >
 
-            <button
-              onClick={manejarCerrarSesion}
-              style={{
-                backgroundColor: '#ff4d4d',
-                color: 'white',
-                border: 'none',
-                padding: '6px 12px',
-                borderRadius: '5px',
-                cursor: 'pointer',
-                fontWeight: 'bold',
-                fontSize: '14px',
-                transition: 'background-color 0.3s'
-              }}
-              onMouseOver={(e) => e.target.style.backgroundColor = '#cc0000'}
-              onMouseOut={(e) => e.target.style.backgroundColor = '#ff4d4d'}
-            >
-              Cerrar Sesion
-            </button>
-          </div>
-        </header>
+                        <ul className="navbar-nav me-auto">
 
-        {/* Contenido principal */}
-        <main className="usuario-contenido">
-          {children}
-        </main>
-      </div>
-    </div>
-  );
-};
+                            <li className="nav-item">
+                                <Link className="nav-link" to="/eventos">
+
+                                    <img
+                                        src={eventosIcon}
+                                        alt="Eventos"
+                                        className="icono-navbar"
+                                    />
+
+                                    Explorar Eventos
+
+                                </Link>
+                            </li>
+
+                            <li className="nav-item">
+                                <Link className="nav-link" to="/inscripciones">
+
+                                    <img
+                                        src={ticketIcon}
+                                        alt="Inscripciones"
+                                        className="icono-navbar"
+                                    />
+
+                                    Mis Inscripciones
+
+                                </Link>
+                            </li>
+
+                            <li className="nav-item">
+                                <Link className="nav-link" to="/perfil">
+
+                                    <img
+                                        src={perfilIcon}
+                                        alt="Perfil"
+                                        className="icono-navbar"
+                                    />
+
+                                    Mi Perfil
+
+                                </Link>
+                            </li>
+
+                            <li className="nav-item">
+                                <Link className="nav-link" to="/ayuda">
+
+                                    <img
+                                        src={ayudaIcon}
+                                        alt="Ayuda"
+                                        className="icono-navbar"
+                                    />
+
+                                    Ayuda
+
+                                </Link>
+                            </li>
+
+                        </ul>
+
+                        <button className="btn btn-cerrar">
+
+                            Cerrar Sesión
+
+                            <img
+                                src={CerrarIcon}
+                                alt="Salir"
+                                className="salir"
+                            />
+
+                        </button>
+
+                    </div>
+
+                </div>
+
+            </nav>
+
+            <main className="container mt-4">
+                {children}
+            </main>
+        </>
+    );
+}
 
 export default UsuarioLayout;

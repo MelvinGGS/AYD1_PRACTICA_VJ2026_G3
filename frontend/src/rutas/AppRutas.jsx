@@ -2,6 +2,10 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 
 import Login from "../paginas/usuario/autenticacion/Login";
 import Registro from "../paginas/usuario/autenticacion/Registro";
+import ExplorarEventos from "../paginas/usuario/contenido/ExplorarEventos";
+import DetalleEvento from "../paginas/usuario/contenido/DetalleEvento";
+import PagoEvento from "../paginas/usuario/contenido/PagoEvento";
+import MisEventos from "../paginas/usuario/contenido/MisEventos";
 
 function AppRutas() {
   return (
@@ -9,6 +13,30 @@ function AppRutas() {
       <Routes>
         <Route path="/" element={<Login />} />
         <Route path="/registro" element={<Registro />} />
+        <Route
+          path="/eventos"
+          element={<ExplorarEventos />}
+        />
+
+        <Route
+          path="/evento/:id"
+          element={<DetalleEvento />}
+        />
+
+        <Route
+          path="/pago-evento/:idEvento"
+          element={<PagoEvento />}
+        />
+
+        <Route
+          path="/mis-eventos"
+          element={<MisEventos />}
+        />
+
+        <Route
+          path="/inscripciones"
+          element={<MisEventos />}
+        />
       </Routes>
     </BrowserRouter>
   );
