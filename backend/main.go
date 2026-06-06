@@ -9,6 +9,7 @@ import (
 
 	"eventcore/config"
 	"eventcore/handlers"
+	"eventcore/middlewares"
 
 	"github.com/joho/godotenv"
 )
@@ -55,36 +56,41 @@ func main() {
 
 	// Endpoint para verificar 2FA del admin
 	mux.HandleFunc("/api/auth/verificar-2fa", handlers.VerificarAdmin2FA)
+	
 
-	// Endpoints de Usuarios (CRUD para Administrador)
-	mux.HandleFunc("/api/usuarios", func(w http.ResponseWriter, r *http.Request) {
-		switch r.Method {
-		case http.MethodGet:
-			handlers.GetUsuarios(w, r)
-		case http.MethodPut:
-			handlers.UpdateUsuario(w, r)
-		case http.MethodDelete:
-			handlers.DeleteUsuario(w, r)
-		default:
-			http.Error(w, "Metodo no permitido", http.StatusMethodNotAllowed)
-		}
-	})
+	// Endpoints de Usuarios (CRUD exclusivo para Administrador)
+    mux.HandleFunc("/api/usuarios", middlewares.ValidarJWT(middlewares.SoloAdmin(func(w http.ResponseWriter, r *http.Request) {
+        switch r.Method {
+        case http.MethodGet:
+            handlers.GetUsuarios(w, r)
+        case http.MethodPut:
+            handlers.UpdateUsuario(w, r)
+        case http.MethodDelete:
+            handlers.DeleteUsuario(w, r)
+        default:
+            http.Error(w, "Metodo no permitido", http.StatusMethodNotAllowed)
+        }
+    })))
 
-	// Endpoints de Eventos
-	mux.HandleFunc("/api/eventos", func(w http.ResponseWriter, r *http.Request) {
-		switch r.Method {
-		case http.MethodGet:
-			handlers.GetEventos(w, r)
-		case http.MethodPost:
-			handlers.CreateEvento(w, r)
-		case http.MethodPut:
-			handlers.UpdateEvento(w, r)
-		case http.MethodDelete:
-			handlers.DeleteEvento(w, r)
-		default:
-			http.Error(w, "Metodo no permitido", http.StatusMethodNotAllowed)
-		}
-	})
+    // Endpoints de Eventos (Lectura para todos, mutación solo para Administrador)
+    mux.HandleFunc("/api/eventos", middlewares.ValidarJWT(func(w http.ResponseWriter, r *http.Request) {
+        switch r.Method {
+        case http.MethodGet:
+            // Cualquier usuario con token válido puede ver los eventos
+            handlers.GetEventos(w, r)
+        case http.MethodPost:
+            // Solo los administradores pueden crear
+            middlewares.SoloAdmin(handlers.CreateEvento)(w, r)
+        case http.MethodPut:
+            // Solo los administradores pueden actualizar
+            middlewares.SoloAdmin(handlers.UpdateEvento)(w, r)
+        case http.MethodDelete:
+            // Solo los administradores pueden eliminar
+            middlewares.SoloAdmin(handlers.DeleteEvento)(w, r)
+        default:
+            http.Error(w, "Metodo no permitido", http.StatusMethodNotAllowed)
+        }
+    }))
 
 	// Obtener el puerto del servidor
 	port := os.Getenv("SERVER_PORT")
