@@ -50,6 +50,36 @@ func main() {
 	// Endpoint para confirmación de correo
 	mux.HandleFunc("/api/auth/confirmar", handlers.ConfirmarCorreo)
 
+	// Endpoints de Usuarios (CRUD para Administrador)
+	mux.HandleFunc("/api/usuarios", func(w http.ResponseWriter, r *http.Request) {
+		switch r.Method {
+		case http.MethodGet:
+			handlers.GetUsuarios(w, r)
+		case http.MethodPut:
+			handlers.UpdateUsuario(w, r)
+		case http.MethodDelete:
+			handlers.DeleteUsuario(w, r)
+		default:
+			http.Error(w, "Metodo no permitido", http.StatusMethodNotAllowed)
+		}
+	})
+
+	// Endpoints de Eventos
+	mux.HandleFunc("/api/eventos", func(w http.ResponseWriter, r *http.Request) {
+		switch r.Method {
+		case http.MethodGet:
+			handlers.GetEventos(w, r)
+		case http.MethodPost:
+			handlers.CreateEvento(w, r)
+		case http.MethodPut:
+			handlers.UpdateEvento(w, r)
+		case http.MethodDelete:
+			handlers.DeleteEvento(w, r)
+		default:
+			http.Error(w, "Metodo no permitido", http.StatusMethodNotAllowed)
+		}
+	})
+
 	// Obtener el puerto del servidor
 	port := os.Getenv("SERVER_PORT")
 	if port == "" {
