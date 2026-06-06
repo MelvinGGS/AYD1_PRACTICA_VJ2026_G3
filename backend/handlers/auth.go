@@ -32,6 +32,18 @@ type Validar2FARequest struct {
 	Codigo2FA         string `json:"codigo_2fa"`
 }
 
+// RecuperarRequest define el payload para solicitar la recuperación
+type RecuperarRequest struct {
+	CorreoElectronico string `json:"correo_electronico"`
+}
+
+// RestablecerRequest define el payload para enviar la nueva contraseña
+type RestablecerRequest struct {
+	CorreoElectronico string `json:"correo_electronico"`
+	Codigo            string `json:"codigo"`
+	NuevaContrasena   string `json:"nueva_contrasena"`
+}
+
 // generarToken crea un string aleatorio para la confirmación de correo
 func generarToken() (string, error) {
 	bytes := make([]byte, 16)
@@ -274,4 +286,82 @@ func generarYEnviarJWT(w http.ResponseWriter, idUsuario int, rol string) {
 		"token":   tokenString,
 		"rol":     rol,
 	})
+}
+
+
+// SolicitarRecuperacion (Paso 1): Genera y envía el código de recuperación
+func SolicitarRecuperacion(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Método no permitido", http.StatusMethodNotAllowed)
+		return
+	}
+
+	var req RecuperarRequest
+	json.NewDecoder(r.Body).Decode(&req)
+
+	var idUsuario int
+	var nombreCompleto string
+
+	// Verificar si el correo existe
+	err := config.DB.QueryRowContext(r.Context(), "SELECT id_usuario, nombre_completo FROM Usuarios WHERE correo_electronico = @p1 AND activo = 1", sql.Named("p1", req.CorreoElectronico)).Scan(&idUsuario, &nombreCompleto)
+	if err != nil {
+		// Por seguridad, siempre devolvemos el mismo mensaje aunque el correo no exista
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]string{"mensaje": "Si el correo está registrado, recibirás las instrucciones."})
+		return
+	}
+
+	codigoOTP, _ := generarCodigoOTP()
+
+	// Guardar el token en la db
+	_, err = config.DB.ExecContext(r.Context(), "UPDATE Usuarios SET token_confirmacion = @p1 WHERE id_usuario = @p2", sql.Named("p1", codigoOTP), sql.Named("p2", idUsuario))
+	if err == nil {
+		utils.EnviarCorreoRecuperacion(req.CorreoElectronico, nombreCompleto, codigoOTP)
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]string{"mensaje": "Si el correo está registrado, recibirás las instrucciones."})
+}
+
+// RestablecerContrasena (Paso 2): Valida el código y actualiza la contraseña
+func RestablecerContrasena(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Método no permitido", http.StatusMethodNotAllowed)
+		return
+	}
+
+	var req RestablecerRequest
+	json.NewDecoder(r.Body).Decode(&req)
+
+	if req.NuevaContrasena == "" || req.Codigo == "" {
+		http.Error(w, "Faltan datos requeridos", http.StatusBadRequest)
+		return
+	}
+
+	// Verificar que el usuario y el código coincidan
+	var idUsuario int
+	err := config.DB.QueryRowContext(r.Context(), "SELECT id_usuario FROM Usuarios WHERE correo_electronico = @p1 AND token_confirmacion = @p2 AND activo = 1", sql.Named("p1", req.CorreoElectronico), sql.Named("p2", req.Codigo)).Scan(&idUsuario)
+	
+	if err != nil {
+		http.Error(w, "Código inválido o expirado", http.StatusBadRequest)
+		return
+	}
+
+	// Hashear la nueva contraseña
+	hash, err := bcrypt.GenerateFromPassword([]byte(req.NuevaContrasena), bcrypt.DefaultCost)
+	if err != nil {
+		http.Error(w, "Error al procesar la contraseña", http.StatusInternalServerError)
+		return
+	}
+
+	// Actualizar la contraseña y limpiar el token
+	_, err = config.DB.ExecContext(r.Context(), "UPDATE Usuarios SET contrasena_hash = @p1, token_confirmacion = NULL WHERE id_usuario = @p2", sql.Named("p1", string(hash)), sql.Named("p2", idUsuario))
+	
+	if err != nil {
+		http.Error(w, "Error al actualizar la contraseña", http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]string{"mensaje": "Contraseña actualizada correctamente. Ya puedes iniciar sesión."})
 }

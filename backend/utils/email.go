@@ -104,3 +104,21 @@ func EnviarCorreo2FA(destinatario string, nombreUsuario string, codigo string) e
 		datos,
 	)
 }
+
+// EnviarCorreoRecuperacion envía el código temporal para restablecer la contraseña
+func EnviarCorreoRecuperacion(destinatario, nombreUsuario, codigo string) error {
+	datos := struct {
+		NombreUsuario      string
+		CodigoRecuperacion string
+	}{
+		NombreUsuario:      nombreUsuario,
+		CodigoRecuperacion: codigo,
+	}
+
+	return EnviarCorreoHTML(
+		destinatario,
+		"Recuperación de Contraseña - EVENTCORE",
+		"email-recuperacion.html",
+		datos,
+	)
+}
