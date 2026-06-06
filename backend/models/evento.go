@@ -27,15 +27,15 @@ type Evento struct {
 type EventoRequest struct {
 	Nombre            string  `json:"nombre"`
 	Descripcion       string  `json:"descripcion"`
-	FechaInicio       string  `json:"fechaInicio"` // String para parsear en el backend 
-	FechaFin          string  `json:"fechaFin"`
+	FechaInicio       string  `json:"fecha_inicio"` // String para parsear en el backend 
+	FechaFin          string  `json:"fecha_fin"`
 	Modalidad         string  `json:"modalidad"`
 	Lugar             string  `json:"lugar"`  // Mapea a UbicacionFisica o EnlaceTransmision
 	Enlace            string  `json:"enlace"` // Mapea a EnlaceTransmision
 	Categoria         string  `json:"categoria"`
 	Capacidad         int     `json:"capacidad"`
 	Estado            string  `json:"estado"`
-	TipoInscripcion   string  `json:"tipoInscripcion"`
-	EsGratuito        bool    `json:"esGratuito"`
-	ImagenBannerURL   string  `json:"imagenBannerURL"`
+	TipoInscripcion   string  `json:"tipo_inscripcion"`
+	EsGratuito        bool    `json:"es_gratuito"`
+	ImagenBannerURL   string  `json:"imagen_banner_url"`
 }

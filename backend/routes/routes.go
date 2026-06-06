@@ -1,4 +1,77 @@
-// Package routes define las rutas de la API REST de EVENTCORE.
-// Aqui se agrupan y registran todos los endpoints del servidor.
-// Por ahora las rutas estan registradas directamente en main.go.
 package routes
+
+import (
+	"net/http"
+
+	"eventcore/handlers"
+	"eventcore/middlewares"
+)
+
+// Esta funcion configura todas las rutas de la aplicación y aplica los middlewares necesarios
+func ConfigurarRutas() *http.ServeMux {
+	mux := http.NewServeMux()
+
+	// Endpoint raiz
+	mux.HandleFunc("/", handlers.RootHandler)
+
+	// Endpoint de health check / ping
+	mux.HandleFunc("/api/health", handlers.HealthHandler)
+
+	// Endpoint para verificar la conexion a la BD
+	mux.HandleFunc("/api/ping-db", handlers.PingDBHandler)
+
+	// Endpoint autenticación
+	// Registro de asistentes
+	mux.HandleFunc("/api/auth/registro", handlers.RegistroAsistente)
+	
+	// Endpoint para confirmación de correo
+	mux.HandleFunc("/api/auth/confirmar", handlers.ConfirmarCorreo)
+
+	// Endpoint para login
+	mux.HandleFunc("/api/auth/login", handlers.Login)
+
+	// Endpoint para verificar 2FA del admin
+	mux.HandleFunc("/api/auth/verificar-2fa", handlers.VerificarAdmin2FA)
+	
+	// Endpoint para solicitar recuperación de contraseña
+	mux.HandleFunc("/api/auth/recuperar", handlers.SolicitarRecuperacion)
+	
+	// Endpoint para restablecer contraseña
+	mux.HandleFunc("/api/auth/restablecer", handlers.RestablecerContrasena)
+
+
+	// Endpoints de Usuarios (CRUD exclusivo para Administrador)
+
+	
+	// Usuarios (CRUD exclusivo para Administrador)
+	mux.HandleFunc("/api/usuarios", middlewares.ValidarJWT(middlewares.SoloAdmin(func(w http.ResponseWriter, r *http.Request) {
+		switch r.Method {
+		case http.MethodGet:
+			handlers.GetUsuarios(w, r)
+		case http.MethodPut:
+			handlers.UpdateUsuario(w, r)
+		case http.MethodDelete:
+			handlers.DeleteUsuario(w, r)
+		default:
+			http.Error(w, "Metodo no permitido", http.StatusMethodNotAllowed)
+		}
+	})))
+
+	// Eventos (Lectura general, mutación solo para Administrador)
+	mux.HandleFunc("/api/eventos", middlewares.ValidarJWT(func(w http.ResponseWriter, r *http.Request) {
+		switch r.Method {
+		case http.MethodGet:
+			handlers.GetEventos(w, r)
+		case http.MethodPost:
+			middlewares.SoloAdmin(handlers.CreateEvento)(w, r)
+		case http.MethodPut:
+			middlewares.SoloAdmin(handlers.UpdateEvento)(w, r)
+		case http.MethodDelete:
+			middlewares.SoloAdmin(handlers.DeleteEvento)(w, r)
+		default:
+			http.Error(w, "Metodo no permitido", http.StatusMethodNotAllowed)
+		}
+	}))
+
+	return mux
+}
