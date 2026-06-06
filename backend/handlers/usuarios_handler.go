@@ -46,7 +46,7 @@ func GetUsuarios(w http.ResponseWriter, r *http.Request) {
 		
 		u.Cargo = &cargo
 		
-		// Capitalizar el rol para el frontend (Administrador / Asistente)
+		// rol para el frontend (Administrador / Asistente)
 		u.Rol = strings.Title(u.Rol)
 		
 		usuarios = append(usuarios, u)
@@ -125,7 +125,7 @@ func UpdateUsuario(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(map[string]string{"message": "Usuario actualizado exitosamente"})
 }
 
-// DeleteUsuario realiza un borrado logico del usuario
+// DeleteUsuario borra un usuario
 func DeleteUsuario(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodDelete {
 		http.Error(w, "Metodo no permitido", http.StatusMethodNotAllowed)

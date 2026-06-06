@@ -64,6 +64,22 @@ func main() {
 		}
 	})
 
+	// Endpoints de Eventos
+	mux.HandleFunc("/api/eventos", func(w http.ResponseWriter, r *http.Request) {
+		switch r.Method {
+		case http.MethodGet:
+			handlers.GetEventos(w, r)
+		case http.MethodPost:
+			handlers.CreateEvento(w, r)
+		case http.MethodPut:
+			handlers.UpdateEvento(w, r)
+		case http.MethodDelete:
+			handlers.DeleteEvento(w, r)
+		default:
+			http.Error(w, "Metodo no permitido", http.StatusMethodNotAllowed)
+		}
+	})
+
 	// Obtener el puerto del servidor
 	port := os.Getenv("SERVER_PORT")
 	if port == "" {
