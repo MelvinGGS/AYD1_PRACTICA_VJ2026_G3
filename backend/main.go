@@ -56,7 +56,12 @@ func main() {
 
 	// Endpoint para verificar 2FA del admin
 	mux.HandleFunc("/api/auth/verificar-2fa", handlers.VerificarAdmin2FA)
-	
+
+	// Endpoint para solicitar recuperación de contraseña
+	mux.HandleFunc("/api/auth/recuperar", handlers.SolicitarRecuperacion)
+
+	// Endpoint para restablecer contraseña
+	mux.HandleFunc("/api/auth/restablecer", handlers.RestablecerContrasena)
 
 	// Endpoints de Usuarios (CRUD exclusivo para Administrador)
     mux.HandleFunc("/api/usuarios", middlewares.ValidarJWT(middlewares.SoloAdmin(func(w http.ResponseWriter, r *http.Request) {
