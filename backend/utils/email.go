@@ -86,3 +86,21 @@ func EnviarCorreoConfirmacion(destinatario, nombreUsuario, token string) error {
 		datos,
 	)
 }
+
+// EnviarCorreo2FA envía el código de seguridad dinámico al administrador usando plantilla HTML
+func EnviarCorreo2FA(destinatario string, nombreUsuario string, codigo string) error {
+	datos := struct {
+		NombreUsuario string
+		Codigo2FA     string
+	}{
+		NombreUsuario: nombreUsuario,
+		Codigo2FA:     codigo,
+	}
+
+	return EnviarCorreoHTML(
+		destinatario,
+		"Código de Seguridad (Administrador) - EVENTCORE",
+		"email-2fa.html",
+		datos,
+	)
+}

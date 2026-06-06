@@ -7,13 +7,30 @@ import (
 	"encoding/json"
 	"log"
 	"net/http"
+	"time"
+	"fmt"
+	"os"
+	"math/big"
+	"github.com/golang-jwt/jwt/v5"
 
 	"golang.org/x/crypto/bcrypt"
 	
 	"eventcore/config" 
 	"eventcore/models" 
 	"eventcore/utils"
+
 )
+
+
+type LoginRequest struct {
+	CorreoElectronico string `json:"correo_electronico"`
+	Contrasena        string `json:"contrasena"`
+}
+
+type Validar2FARequest struct {
+	CorreoElectronico string `json:"correo_electronico"`
+	Codigo2FA         string `json:"codigo_2fa"`
+}
 
 // generarToken crea un string aleatorio para la confirmación de correo
 func generarToken() (string, error) {
@@ -135,5 +152,126 @@ func ConfirmarCorreo(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusOK)
 	json.NewEncoder(w).Encode(map[string]string{
 		"mensaje": "Correo confirmado exitosamente. Ya puedes iniciar sesión.",
+	})
+}
+
+// generarCodigoOTP crea un código numérico aleatorio de 6 dígitos
+func generarCodigoOTP() (string, error) {
+	max := big.NewInt(1000000)
+	n, err := rand.Int(rand.Reader, max)
+	if err != nil {
+		return "", err
+	}
+	return fmt.Sprintf("%06d", n.Int64()), nil
+}
+
+// Login inicial
+func Login(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Método no permitido", http.StatusMethodNotAllowed)
+		return
+	}
+
+	var req LoginRequest
+	json.NewDecoder(r.Body).Decode(&req)
+
+	var idUsuario int
+	var hashAlmacenado, rol, nombreCompleto string
+	var correoConfirmado bool
+
+	query := `SELECT id_usuario, contrasena_hash, rol, correo_confirmado, nombre_completo 
+	          FROM Usuarios WHERE correo_electronico = @p1 AND activo = 1`
+
+	err := config.DB.QueryRowContext(r.Context(), query, sql.Named("p1", req.CorreoElectronico)).
+		Scan(&idUsuario, &hashAlmacenado, &rol, &correoConfirmado, &nombreCompleto)
+
+	if err != nil || !correoConfirmado {
+		http.Error(w, "Credenciales inválidas o correo no confirmado", http.StatusUnauthorized)
+		return
+	}
+
+	if err := bcrypt.CompareHashAndPassword([]byte(hashAlmacenado), []byte(req.Contrasena)); err != nil {
+		http.Error(w, "Credenciales inválidas", http.StatusUnauthorized)
+		return
+	}
+
+	// lógica administrador doble autenticacion
+	if rol == "administrador" {
+		codigoOTP, _ := generarCodigoOTP()
+
+		// guardar código temporal en la base de datos (para admin)
+		queryUpdate := `UPDATE Usuarios SET token_confirmacion = @p1 WHERE id_usuario = @p2`
+		_, errDB := config.DB.ExecContext(r.Context(), queryUpdate, sql.Named("p1", codigoOTP), sql.Named("p2", idUsuario))
+		if errDB != nil {
+			http.Error(w, "Error al generar código de seguridad", http.StatusInternalServerError)
+			return
+		}
+
+		// Enviamos el correo con el código OTP usando plantilla HTML
+		utils.EnviarCorreo2FA(req.CorreoElectronico, nombreCompleto, codigoOTP)
+
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusAccepted)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"mensaje":      "Credenciales correctas. Se ha enviado un código de seguridad a su correo.",
+			"requiere_2fa": true,
+			"rol":          rol,
+		})
+		return
+	}
+
+	// LÓGICA PARA ASISTENTE (Generación directa del JWT)
+	generarYEnviarJWT(w, idUsuario, rol)
+}
+
+// 2do PASO: Validar el código del administrador
+func VerificarAdmin2FA(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Método no permitido", http.StatusMethodNotAllowed)
+		return
+	}
+
+	var req Validar2FARequest
+	json.NewDecoder(r.Body).Decode(&req)
+
+	var idUsuario int
+	var rol string
+
+	// Buscamos al usuario usando el correo y el código OTP exacto
+	query := `SELECT id_usuario, rol FROM Usuarios 
+	          WHERE correo_electronico = @p1 AND token_confirmacion = @p2 AND rol = 'administrador'`
+
+	err := config.DB.QueryRowContext(r.Context(), query, 
+		sql.Named("p1", req.CorreoElectronico), 
+		sql.Named("p2", req.Codigo2FA)).Scan(&idUsuario, &rol)
+
+	if err != nil {
+		http.Error(w, "Código de seguridad inválido o expirado", http.StatusUnauthorized)
+		return
+	}
+
+	// Limpiamos el token de la BD para que no se pueda reutilizar (seguridad)
+	config.DB.ExecContext(r.Context(), `UPDATE Usuarios SET token_confirmacion = NULL WHERE id_usuario = @p1`, sql.Named("p1", idUsuario))
+
+	// Generamos el JWT definitivo
+	generarYEnviarJWT(w, idUsuario, rol)
+}
+
+// Función auxiliar para no repetir código de generación JWT
+func generarYEnviarJWT(w http.ResponseWriter, idUsuario int, rol string) {
+	token := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{
+		"id_usuario": idUsuario,
+		"rol":        rol,
+		"exp":        time.Now().Add(time.Hour * 24).Unix(),
+	})
+
+	secretoJWT := os.Getenv("JWT_SECRET")
+	tokenString, _ := token.SignedString([]byte(secretoJWT))
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"mensaje": "Login exitoso",
+		"token":   tokenString,
+		"rol":     rol,
 	})
 }

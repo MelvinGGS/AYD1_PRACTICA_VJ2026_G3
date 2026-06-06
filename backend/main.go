@@ -50,6 +50,12 @@ func main() {
 	// Endpoint para confirmación de correo
 	mux.HandleFunc("/api/auth/confirmar", handlers.ConfirmarCorreo)
 
+	// Endpoint para login
+	mux.HandleFunc("/api/auth/login", handlers.Login)
+
+	// Endpoint para verificar 2FA del admin
+	mux.HandleFunc("/api/auth/verificar-2fa", handlers.VerificarAdmin2FA)
+
 	// Endpoints de Usuarios (CRUD para Administrador)
 	mux.HandleFunc("/api/usuarios", func(w http.ResponseWriter, r *http.Request) {
 		switch r.Method {
