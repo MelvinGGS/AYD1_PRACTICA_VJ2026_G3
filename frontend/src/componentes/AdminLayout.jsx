@@ -20,7 +20,7 @@ const AdminLayout = ({ children, titulo }) => {
           <Link to="/dashboard">Dashboard</Link>
           <Link to="/admin/usuarios">Gestión Usuarios</Link>
           <Link to="/admin/eventos">Eventos y Sesiones</Link>
-          <Link to="#">Ponentes</Link>
+          <Link to="/admin/ponentes">Ponentes</Link>
           <Link to="#">Pagos y Reportes</Link>
         </nav>
       </aside>

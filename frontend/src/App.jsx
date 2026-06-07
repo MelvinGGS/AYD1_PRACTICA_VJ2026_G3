@@ -9,6 +9,7 @@ import ExplorarEventos from "./paginas/usuario/contenido/ExplorarEventos";
 import DetalleEvento from "./paginas/usuario/contenido/DetalleEvento";
 import PagoEvento from "./paginas/usuario/contenido/PagoEvento";
 import MisEventos from "./paginas/usuario/contenido/MisEventos";
+import GestionPonentes from "./paginas/admin/GestionPonentes.jsx";
 
 function App() {
   return (
@@ -23,6 +24,7 @@ function App() {
       <Route path="/pago-evento/:idEvento" element={<PagoEvento />} />
       <Route path="/mis-eventos" element={<MisEventos />} />
       <Route path="/inscripciones" element={<MisEventos />} />
+      <Route path="/admin/ponentes" element={<GestionPonentes />} />
     </Routes>
   );
 }
