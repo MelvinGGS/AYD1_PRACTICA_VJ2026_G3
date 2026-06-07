@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useLocation } from "react-router-dom";
 import UsuarioLayout from "../../../componentes/UsuarioLayout";
 import { obtenerEventoPorId } from "../../../datos/eventos";
 import "../../../estilos/PagoEvento.css";
@@ -7,12 +7,19 @@ import "../../../estilos/PagoEvento.css";
 function PagoEvento() {
 
     const { idEvento } = useParams();
+    const location = useLocation();
     const navigate = useNavigate();
     const evento = obtenerEventoPorId(idEvento);
+
+    const ticketId = new URLSearchParams(location.search).get("ticket");
+    const ticketTipos = evento?.ticketTipos || [];
+    const ticketActual = ticketTipos.find((ticket) => ticket.id === ticketId) || ticketTipos[0] || { nombre: "General", precio: evento?.monto || 0 };
+    const requierePago = ticketActual.precio > 0;
 
     const [metodoPago, setMetodoPago] = useState("tarjeta");
     const [tarjetaSeleccionada, setTarjetaSeleccionada] = useState("");
     const [comprobante, setComprobante] = useState(null);
+    const [mensajePago, setMensajePago] = useState(null);
 
     const tarjetasGuardadas = [
         { id: 1, ultimos4: "4532", tipo: "Débito" },
@@ -21,24 +28,73 @@ function PagoEvento() {
 
     const procesarPago = (eventoFormulario) => {
         eventoFormulario.preventDefault();
+        const requierePago = ticketActual.precio > 0;
 
-        if (metodoPago === "tarjeta" && !tarjetaSeleccionada) {
-            alert("Por favor selecciona una tarjeta para continuar.");
+        if (requierePago && metodoPago === "tarjeta" && !tarjetaSeleccionada) {
+            setMensajePago({
+                tipo: "error",
+                titulo: "Selecciona una tarjeta",
+                texto: "Para continuar con el pago, elige una tarjeta guardada."
+            });
             return;
         }
 
-        if (metodoPago === "transferencia" && !comprobante) {
-            alert("Por favor sube el comprobante de la transferencia bancaria.");
+        if (requierePago && metodoPago === "transferencia" && !comprobante) {
+            setMensajePago({
+                tipo: "error",
+                titulo: "Comprobante requerido",
+                texto: "Sube el comprobante de transferencia para enviar tu inscripción."
+            });
             return;
         }
 
-        if (metodoPago === "transferencia") {
-            alert("El comprobante fue subido exitosamente. Tu inscripción queda pendiente de aprobación.");
-        } else {
-            alert("Pago procesado exitosamente. Tu inscripción ha sido confirmada.");
-        }
+        const esInscripcionAprobacion = evento.modalidadInscripcion === "Con aprobación";
+        const estadoInscripcion = esInscripcionAprobacion || (requierePago && metodoPago === "transferencia") ? "Pendiente" : "Confirmada";
 
-        navigate("/mis-eventos");
+        const inscripcion = {
+            id: evento.id,
+            nombre: evento.nombre,
+            imagen: evento.imagen,
+            fechaInicio: evento.fechaInicio,
+            modalidad: evento.modalidad,
+            categoria: evento.categoria,
+            monto: ticketActual.precio,
+            ticketTipo: ticketActual.nombre,
+            estado: estadoInscripcion,
+            metodoPago: requierePago ? (metodoPago === "transferencia" ? "Transferencia" : "Tarjeta") : "Gratis"
+        };
+
+        const inscripcionesGuardadas = JSON.parse(
+            localStorage.getItem("misEventos") || "[]"
+        );
+
+        const nuevasInscripciones = [
+            inscripcion,
+            ...inscripcionesGuardadas.filter((item) => item.id !== evento.id)
+        ];
+
+        localStorage.setItem(
+            "misEventos",
+            JSON.stringify(nuevasInscripciones)
+        );
+
+        setMensajePago({
+            tipo: "exito",
+            titulo: !requierePago
+                ? "Inscripción confirmada"
+                : esInscripcionAprobacion
+                ? "Solicitud enviada"
+                : metodoPago === "transferencia"
+                ? "Comprobante enviado"
+                : "Pago confirmado",
+            texto: !requierePago
+                ? "Tu inscripción gratuita fue confirmada. Ya puedes verla en Mis Eventos."
+                : esInscripcionAprobacion
+                ? "Tu solicitud quedó pendiente de aprobación. Ya puedes verla en Mis Eventos. Recibirás un correo cuando el administrador responda."
+                : metodoPago === "transferencia"
+                ? "Tu inscripción quedó pendiente de aprobación. Ya puedes verla en Mis Eventos."
+                : "Tu inscripción fue confirmada correctamente. Ya puedes verla en Mis Eventos."
+        });
     };
 
     if (!evento) {
@@ -83,120 +139,138 @@ function PagoEvento() {
 
                     </div>
 
-                    <div className="pago-metodos">
-
-                        <label
-                            className={
-                                metodoPago === "tarjeta"
-                                    ? "pago-metodo pago-metodo-activo"
-                                    : "pago-metodo"
-                            }
-                        >
-                            <input
-                                type="radio"
-                                name="metodo"
-                                value="tarjeta"
-                                checked={metodoPago === "tarjeta"}
-                                onChange={() => setMetodoPago("tarjeta")}
-                            />
-
-                            Tarjeta de Crédito / Débito
-                        </label>
-
-                        <label
-                            className={
-                                metodoPago === "transferencia"
-                                    ? "pago-metodo pago-metodo-activo"
-                                    : "pago-metodo"
-                            }
-                        >
-                            <input
-                                type="radio"
-                                name="metodo"
-                                value="transferencia"
-                                checked={metodoPago === "transferencia"}
-                                onChange={() => setMetodoPago("transferencia")}
-                            />
-
-                            Transferencia Bancaria
-                        </label>
-
-                    </div>
-
                     <form onSubmit={procesarPago}>
 
-                        {metodoPago === "tarjeta" && (
+                        {requierePago ? (
+                            <>
+                                <div className="pago-metodos">
 
-                            <div className="pago-formulario">
+                                    <label
+                                        className={
+                                            metodoPago === "tarjeta"
+                                                ? "pago-metodo pago-metodo-activo"
+                                                : "pago-metodo"
+                                        }
+                                    >
+                                        <input
+                                            type="radio"
+                                            name="metodo"
+                                            value="tarjeta"
+                                            checked={metodoPago === "tarjeta"}
+                                            onChange={() => setMetodoPago("tarjeta")}
+                                        />
 
-                                <label htmlFor="tarjeta">
-                                    Selecciona una tarjeta guardada
-                                </label>
+                                        Tarjeta de Crédito / Débito
+                                    </label>
 
-                                <select
-                                    id="tarjeta"
-                                    value={tarjetaSeleccionada}
-                                    onChange={(eventoCambio) =>
-                                        setTarjetaSeleccionada(eventoCambio.target.value)
-                                    }
-                                >
-                                    <option value="">Elige tu tarjeta</option>
+                                    <label
+                                        className={
+                                            metodoPago === "transferencia"
+                                                ? "pago-metodo pago-metodo-activo"
+                                                : "pago-metodo"
+                                        }
+                                    >
+                                        <input
+                                            type="radio"
+                                            name="metodo"
+                                            value="transferencia"
+                                            checked={metodoPago === "transferencia"}
+                                            onChange={() => setMetodoPago("transferencia")}
+                                        />
 
-                                    {tarjetasGuardadas.map((tarjeta) => (
-                                        <option
-                                            key={tarjeta.id}
-                                            value={tarjeta.id}
-                                        >
-                                            {tarjeta.tipo} - Terminada en **** {tarjeta.ultimos4}
-                                        </option>
-                                    ))}
-                                </select>
-
-                                <small>
-                                    El pago se procesará de forma segura al confirmar.
-                                    Tu inscripción quedará en estado Confirmada.
-                                </small>
-
-                            </div>
-
-                        )}
-
-                        {metodoPago === "transferencia" && (
-
-                            <div className="pago-formulario">
-
-                                <div className="pago-transferencia">
-
-                                    <h4>Datos para Transferencia</h4>
-
-                                    <p><strong>Banco:</strong> Banco Industrial</p>
-                                    <p><strong>Cuenta Monetaria:</strong> 1234567890</p>
-                                    <p><strong>A nombre de:</strong> EVENTCORE Guatemala</p>
-                                    <p><strong>Monto exacto:</strong> Q. {evento.monto.toFixed(2)}</p>
+                                        Transferencia Bancaria
+                                    </label>
 
                                 </div>
 
-                                <label htmlFor="comprobanteTransferencia">
-                                    Sube el comprobante de transferencia
-                                </label>
+                                {metodoPago === "tarjeta" && (
 
-                                <input
-                                    type="file"
-                                    id="comprobanteTransferencia"
-                                    accept="image/*,.pdf"
-                                    onChange={(eventoCambio) =>
-                                        setComprobante(eventoCambio.target.files[0] || null)
-                                    }
-                                />
+                                    <div className="pago-formulario">
 
-                                <small>
-                                    El administrador revisará el comprobante en un plazo de
-                                    24 a 48 horas. Mientras tanto, tu inscripción estará
-                                    pendiente.
-                                </small>
+                                        <label htmlFor="tarjeta">
+                                            Selecciona una tarjeta guardada
+                                        </label>
 
+                                        <select
+                                            id="tarjeta"
+                                            value={tarjetaSeleccionada}
+                                            onChange={(eventoCambio) =>
+                                                setTarjetaSeleccionada(eventoCambio.target.value)
+                                            }
+                                        >
+                                            <option value="">Elige tu tarjeta</option>
+
+                                            {tarjetasGuardadas.map((tarjeta) => (
+                                                <option
+                                                    key={tarjeta.id}
+                                                    value={tarjeta.id}
+                                                >
+                                                    {tarjeta.tipo} - Terminada en **** {tarjeta.ultimos4}
+                                                </option>
+                                            ))}
+                                        </select>
+
+                                        <small>
+                                            El pago se procesará de forma segura al confirmar.
+                                            Tu inscripción quedará en estado Confirmada.
+                                        </small>
+
+                                    </div>
+
+                                )}
+
+                                {metodoPago === "transferencia" && (
+
+                                    <div className="pago-formulario">
+
+                                        <div className="pago-transferencia">
+
+                                            <h4>Datos para Transferencia</h4>
+
+                                            <p><strong>Banco:</strong> Banco Industrial</p>
+                                            <p><strong>Cuenta Monetaria:</strong> 1234567890</p>
+                                            <p><strong>A nombre de:</strong> EVENTCORE Guatemala</p>
+                                            <p><strong>Monto exacto:</strong> Q. {ticketActual.precio.toFixed(2)}</p>
+
+                                        </div>
+
+                                        <label htmlFor="comprobanteTransferencia">
+                                            Sube el comprobante de transferencia
+                                        </label>
+
+                                        <input
+                                            type="file"
+                                            id="comprobanteTransferencia"
+                                            accept="image/*,.pdf"
+                                            onChange={(eventoCambio) =>
+                                                setComprobante(eventoCambio.target.files[0] || null)
+                                            }
+                                        />
+
+                                        <small>
+                                            El administrador revisará el comprobante en un plazo de
+                                            24 a 48 horas. Mientras tanto, tu inscripción estará
+                                            pendiente.
+                                        </small>
+
+                                    </div>
+
+                                )}
+                            </>
+                        ) : (
+                            <div style={{
+                                backgroundColor: "var(--color-fondo)",
+                                border: "1px solid var(--color-secundario)",
+                                borderRadius: "var(--radio)",
+                                padding: "16px",
+                                marginBottom: "16px",
+                                color: "var(--color-primario)"
+                            }}>
+                                <strong>Evento gratuito</strong>
+                                <p style={{ margin: "8px 0 0 0", color: "var(--color-secundario)" }}>
+                                    No se requiere pago. Solo confirma tu inscripción para completar el registro.
+                                </p>
                             </div>
-
                         )}
 
                         <div className="pago-acciones">
@@ -212,7 +286,9 @@ function PagoEvento() {
                                 type="submit"
                                 className="btn btn-pago-primario"
                             >
-                                {metodoPago === "tarjeta"
+                                {!requierePago
+                                    ? "Confirmar inscripción gratis"
+                                    : metodoPago === "tarjeta"
                                     ? "Pagar y Confirmar Inscripción"
                                     : "Enviar Comprobante"}
                             </button>
@@ -229,12 +305,12 @@ function PagoEvento() {
 
                     <img
                         src={evento.imagen}
-                        alt={evento.titulo}
+                        alt={evento.nombre}
                     />
 
                     <div className="pago-resumen-dato">
                         <span>Evento</span>
-                        <strong>{evento.titulo}</strong>
+                        <strong>{evento.nombre}</strong>
                     </div>
 
                     <div className="pago-resumen-dato">
@@ -244,17 +320,87 @@ function PagoEvento() {
 
                     <div className="pago-resumen-dato">
                         <span>Tipo de Entrada</span>
-                        <strong>{evento.tipoEntrada}</strong>
+                        <strong>{ticketActual.nombre}</strong>
+                    </div>
+
+                    <div className="pago-resumen-dato">
+                        <span>Descripción</span>
+                        <strong>{ticketActual.descripcion}</strong>
                     </div>
 
                     <div className="pago-total">
                         <span>Total a pagar</span>
-                        <strong>Q. {evento.monto.toFixed(2)}</strong>
+                        <strong>Q. {ticketActual.precio.toFixed(2)}</strong>
                     </div>
 
                 </aside>
 
             </div>
+
+            {mensajePago && (
+
+                <div className="pago-modal-fondo">
+
+                    <div className="pago-modal-card shadow">
+
+                        <span
+                            className={
+                                mensajePago.tipo === "exito"
+                                    ? "pago-modal-estado pago-modal-exito"
+                                    : "pago-modal-estado pago-modal-error"
+                            }
+                        >
+                            {mensajePago.tipo === "exito" ? "Listo" : "Atención"}
+                        </span>
+
+                        <h4>
+                            {mensajePago.titulo}
+                        </h4>
+
+                        <p>
+                            {mensajePago.texto}
+                        </p>
+
+                        {mensajePago.tipo === "exito" && (
+
+                            <div className="pago-modal-resumen">
+                                <strong>{evento.nombre}</strong>
+                                <span>Q. {evento.monto.toFixed(2)}</span>
+                            </div>
+
+                        )}
+
+                        <div className="pago-modal-acciones">
+
+                            {mensajePago.tipo === "error" ? (
+
+                                <button
+                                    type="button"
+                                    className="btn btn-pago-primario"
+                                    onClick={() => setMensajePago(null)}
+                                >
+                                    Entendido
+                                </button>
+
+                            ) : (
+
+                                <button
+                                    type="button"
+                                    className="btn btn-pago-primario"
+                                    onClick={() => navigate("/mis-eventos")}
+                                >
+                                    Ver Mis Eventos
+                                </button>
+
+                            )}
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            )}
 
         </UsuarioLayout>
     );
