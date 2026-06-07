@@ -17,11 +17,11 @@ const AdminLayout = ({ children, titulo }) => {
       <aside className="admin-sidebar">
         <div className="admin-sidebar-header">EVENTCORE</div>
         <nav className="admin-nav">
-          <Link to="/dashboard">Dashboard</Link>
+          <Link to="/dashboard">Inicio</Link>
           <Link to="/admin/usuarios">Gestión Usuarios</Link>
           <Link to="/admin/eventos">Eventos y Sesiones</Link>
           <Link to="/admin/ponentes">Ponentes</Link>
-          <Link to="#">Pagos y Reportes</Link>
+          <Link to="/admin/pagos">Reportes</Link>
         </nav>
       </aside>
 
@@ -31,14 +31,13 @@ const AdminLayout = ({ children, titulo }) => {
         <header className="admin-header">
           <h2 style={{ color: 'var(--frosted-blue)', margin: 0 }}>{titulo}</h2>
           
-          {/* Aquí agregamos el botón junto al texto de Admin */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
             <span style={{ color: 'var(--frosted-gray)', fontWeight: 'bold' }}>Admin</span>
             
             <button 
               onClick={manejarCerrarSesion}
               style={{ 
-                backgroundColor: '#ff4d4d', 
+                backgroundColor: '#E36A6A', 
                 color: 'white', 
                 border: 'none', 
                 padding: '6px 12px', 
@@ -49,14 +48,13 @@ const AdminLayout = ({ children, titulo }) => {
                 transition: 'background-color 0.3s'
               }}
               onMouseOver={(e) => e.target.style.backgroundColor = '#cc0000'}
-              onMouseOut={(e) => e.target.style.backgroundColor = '#ff4d4d'}
+              onMouseOut={(e) => e.target.style.backgroundColor = '#E36A6A'}
             >
               Cerrar Sesión
             </button>
           </div>
         </header>
 
-        {/* Aquí adentro se inyecta tu Dashboard o las Tablas */}
         <main className="admin-contenido">
           {children}
         </main>

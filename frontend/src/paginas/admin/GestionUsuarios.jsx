@@ -96,7 +96,7 @@ const GestionUsuarios = () => {
                 </td>
                 <td style={{ padding: '12px' }}>
                   <button onClick={() => abrirModal(user)} style={{ marginRight: '10px', padding: '5px 10px', cursor: 'pointer', backgroundColor: 'var(--frosted-gray)', border: 'none', color: 'white', borderRadius: '3px' }}>Editar</button>
-                  <button onClick={() => confirmarEliminar(user)} style={{ padding: '5px 10px', cursor: 'pointer', backgroundColor: '#ff4d4d', border: 'none', color: 'white', borderRadius: '3px' }}>Eliminar</button>
+                  <button onClick={() => confirmarEliminar(user)} style={{ padding: '5px 10px', cursor: 'pointer', backgroundColor: '#E36A6A', border: 'none', color: 'white', borderRadius: '3px' }}>Eliminar</button>
                 </td>
               </tr>
             ))}
@@ -169,7 +169,7 @@ const GestionUsuarios = () => {
               </div>
 
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '20px' }}>
-                <button type="button" onClick={cerrarModal} style={{ padding: '10px 15px', backgroundColor: '#ff4d4d', color: 'white', border: 'none', borderRadius: '5px', cursor: 'pointer', fontWeight: 'bold' }}>
+                <button type="button" onClick={cerrarModal} style={{ padding: '10px 15px', backgroundColor: '#E36A6A', color: 'white', border: 'none', borderRadius: '5px', cursor: 'pointer', fontWeight: 'bold' }}>
                   Cancelar
                 </button>
                 <button type="submit" style={{ padding: '10px 15px', backgroundColor: 'var(--frosted-blue)', color: 'white', border: 'none', borderRadius: '5px', cursor: 'pointer', fontWeight: 'bold' }}>
@@ -186,7 +186,7 @@ const GestionUsuarios = () => {
       {modalEliminar && (
         <div style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', backgroundColor: 'rgba(0, 0, 0, 0.5)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1000 }}>
           <div style={{ backgroundColor: 'var(--frosted-white)', padding: '30px', borderRadius: '8px', width: '400px', boxShadow: '0 4px 15px rgba(0,0,0,0.2)', textAlign: 'center' }}>
-            <h3 style={{ color: '#ff4d4d', marginBottom: '15px' }}>Eliminar Usuario</h3>
+            <h3 style={{ color: '#E36A6A', marginBottom: '15px' }}>Eliminar Usuario</h3>
             <p style={{ color: '#333', marginBottom: '25px' }}>
               Estas seguro de que deseas eliminar al usuario <strong>{usuarioEliminar?.nombre}</strong>?
             </p>
@@ -194,7 +194,7 @@ const GestionUsuarios = () => {
               <button onClick={() => { setModalEliminar(false); setUsuarioEliminar(null); }} style={{ padding: '10px 20px', backgroundColor: 'var(--frosted-gray)', color: 'white', border: 'none', borderRadius: '5px', cursor: 'pointer', fontWeight: 'bold' }}>
                 Cancelar
               </button>
-              <button onClick={eliminarUsuario} style={{ padding: '10px 20px', backgroundColor: '#ff4d4d', color: 'white', border: 'none', borderRadius: '5px', cursor: 'pointer', fontWeight: 'bold' }}>
+              <button onClick={eliminarUsuario} style={{ padding: '10px 20px', backgroundColor: '#E36A6A', color: 'white', border: 'none', borderRadius: '5px', cursor: 'pointer', fontWeight: 'bold' }}>
                 Eliminar
               </button>
             </div>
