@@ -157,6 +157,64 @@
     font-weight: 800;
 }
 
+.modal-flotante-fondo{
+    align-items: center;
+    background-color: rgba(0, 0, 0, .45);
+    display: flex;
+    inset: 0;
+    justify-content: center;
+    padding: 20px;
+    position: fixed;
+    z-index: 1050;
+}
+
+.modal-flotante-card{
+    background-color: var(--color-blanco);
+    border-radius: var(--radio);
+    max-width: 460px;
+    padding: 26px;
+    width: 100%;
+}
+
+.modal-flotante-etiqueta{
+    color: var(--color-primario);
+    display: block;
+    font-weight: 900;
+    margin-bottom: 8px;
+}
+
+.modal-flotante-card h4{
+    color: var(--color-primario);
+    font-weight: 900;
+    margin-bottom: 10px;
+}
+
+.modal-flotante-card p{
+    color: #495057;
+}
+
+.modal-flotante-resumen{
+    align-items: center;
+    background-color: var(--color-fondo);
+    border-radius: var(--radio);
+    color: var(--color-primario);
+    display: flex;
+    justify-content: space-between;
+    margin: 18px 0;
+    padding: 12px 14px;
+}
+
+.modal-flotante-resumen span{
+    font-size: 1.2rem;
+    font-weight: 900;
+}
+
+.modal-flotante-acciones{
+    display: flex;
+    gap: 10px;
+    justify-content: flex-end;
+}
+
 @media (max-width: 768px){
     .detalle-evento-encabezado{
         flex-direction: column;
@@ -171,6 +229,10 @@
     }
 
     .detalle-evento-acciones{
+        flex-direction: column;
+    }
+
+    .modal-flotante-acciones{
         flex-direction: column;
     }
 

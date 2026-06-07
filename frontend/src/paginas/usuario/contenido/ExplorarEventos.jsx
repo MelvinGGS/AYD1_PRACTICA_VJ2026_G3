@@ -23,7 +23,7 @@ function ExplorarEventos() {
         const textoBusqueda = normalizarTexto(busqueda.trim());
         const coincideBusqueda =
             textoBusqueda === "" ||
-            normalizarTexto(evento.titulo).includes(textoBusqueda) ||
+            normalizarTexto(evento.nombre).includes(textoBusqueda) ||
             normalizarTexto(evento.descripcion).includes(textoBusqueda) ||
             normalizarTexto(evento.modalidad).includes(textoBusqueda) ||
             normalizarTexto(evento.categoria).includes(textoBusqueda);
@@ -292,13 +292,13 @@ function ExplorarEventos() {
                                     <img
                                         src={evento.imagen}
                                         className="card-img-top"
-                                        alt={evento.titulo}
+                                        alt={evento.nombre}
                                     />
 
                                     <div className="card-body">
 
                                         <h5>
-                                            {evento.titulo}
+                                            {evento.nombre}
                                         </h5>
 
                                         <p>

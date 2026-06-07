@@ -192,6 +192,71 @@
     text-align: center;
 }
 
+.pago-modal-fondo{
+    align-items: center;
+    background-color: rgba(0, 0, 0, .45);
+    display: flex;
+    inset: 0;
+    justify-content: center;
+    padding: 20px;
+    position: fixed;
+    z-index: 1050;
+}
+
+.pago-modal-card{
+    background-color: var(--color-blanco);
+    border-radius: var(--radio);
+    max-width: 460px;
+    padding: 26px;
+    width: 100%;
+}
+
+.pago-modal-estado{
+    display: block;
+    font-weight: 900;
+    margin-bottom: 8px;
+}
+
+.pago-modal-exito{
+    color: var(--color-primario);
+}
+
+.pago-modal-error{
+    color: #9b3d3d;
+}
+
+.pago-modal-card h4{
+    color: var(--color-primario);
+    font-weight: 900;
+    margin-bottom: 10px;
+}
+
+.pago-modal-card p{
+    color: #495057;
+}
+
+.pago-modal-resumen{
+    align-items: center;
+    background-color: var(--color-fondo);
+    border-radius: var(--radio);
+    color: var(--color-primario);
+    display: flex;
+    gap: 12px;
+    justify-content: space-between;
+    margin: 18px 0;
+    padding: 12px 14px;
+}
+
+.pago-modal-resumen span{
+    font-weight: 900;
+    white-space: nowrap;
+}
+
+.pago-modal-acciones{
+    display: flex;
+    justify-content: flex-end;
+}
+
 @media (max-width: 992px){
     .pago-evento-contenedor{
         grid-template-columns: 1fr;
@@ -209,6 +274,10 @@
     }
 
     .pago-acciones{
+        flex-direction: column;
+    }
+
+    .pago-modal-acciones{
         flex-direction: column;
     }
 }

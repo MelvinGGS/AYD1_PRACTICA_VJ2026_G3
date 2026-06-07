@@ -1,0 +1,126 @@
+@import "./variables.css";
+
+.mis-eventos-contenedor{
+    padding-bottom: 32px;
+}
+
+.mis-eventos-encabezado{
+    align-items: center;
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 20px;
+}
+
+.mis-eventos-encabezado h3{
+    color: var(--color-primario);
+    font-weight: 900;
+    margin-bottom: 4px;
+}
+
+.mis-eventos-encabezado p{
+    color: #495057;
+    margin-bottom: 0;
+}
+
+.mis-eventos-grid{
+    display: grid;
+    gap: 20px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.mis-evento-card{
+    background-color: var(--color-blanco);
+    border-radius: var(--radio);
+    overflow: hidden;
+}
+
+.mis-evento-card img{
+    height: 170px;
+    object-fit: cover;
+    width: 100%;
+}
+
+.mis-evento-cuerpo{
+    padding: 18px;
+}
+
+.mis-evento-superior{
+    align-items: center;
+    display: flex;
+    gap: 10px;
+    justify-content: space-between;
+    margin-bottom: 10px;
+}
+
+.mis-evento-categoria{
+    color: var(--color-primario);
+    font-weight: 900;
+}
+
+.mis-evento-estado{
+    border-radius: 20px;
+    font-size: .78rem;
+    font-weight: 900;
+    padding: 6px 10px;
+}
+
+.mis-evento-estado.confirmado{
+    background-color: var(--color-fondo);
+    color: var(--color-primario);
+}
+
+.mis-evento-estado.pendiente{
+    background-color: #fff3cd;
+    color: #856404;
+}
+
+.mis-evento-cuerpo h5{
+    color: #343a40;
+    font-weight: 800;
+    margin-bottom: 12px;
+}
+
+.mis-evento-info{
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 14px;
+}
+
+.mis-evento-info span{
+    border-bottom: 2px solid var(--color-fondo);
+    color: var(--color-primario);
+    font-size: .88rem;
+    font-weight: 700;
+}
+
+.mis-evento-total{
+    align-items: center;
+    border-top: 1px solid var(--color-fondo);
+    display: flex;
+    justify-content: space-between;
+    padding-top: 12px;
+}
+
+.mis-evento-total span{
+    color: #6c757d;
+    font-size: .9rem;
+}
+
+.mis-evento-total strong{
+    color: var(--color-primario);
+    font-size: 1.2rem;
+    font-weight: 900;
+}
+
+@media (max-width: 768px){
+    .mis-eventos-encabezado{
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .mis-eventos-grid{
+        grid-template-columns: 1fr;
+    }
+}
