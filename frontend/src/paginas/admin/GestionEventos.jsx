@@ -6,9 +6,13 @@ const GestionEventos = () => {
   const [eventoEditando, setEventoEditando] = useState(null);
   const [busqueda, setBusqueda] = useState("");
 
-  // Modal de confirmacion para eliminar
+  // Modal de confirmacion para eliminar 
   const [modalEliminar, setModalEliminar] = useState(false);
   const [eventoEliminar, setEventoEliminar] = useState(null);
+
+  // ESTADOS PARA SESIONES
+  const [modalSesionesAbierto, setModalSesionesAbierto] = useState(false);
+  const [eventoSeleccionado, setEventoSeleccionado] = useState(null);
 
   const [eventos, setEventos] = useState([
     { id: 1, nombre: 'Congreso de Tecnologia 2026', fechaInicio: '2026-08-15', fechaFin: '2026-08-17', lugar: 'Auditorio Principal', enlace: '', capacidad: 500, estado: 'Publicado', modalidad: 'Presencial', categoria: 'Tecnologico', descripcion: 'Congreso anual de tecnologia e innovacion', tipoInscripcion: 'Abierta' },
@@ -16,6 +20,11 @@ const GestionEventos = () => {
     { id: 3, nombre: 'Seminario de IA', fechaInicio: '2026-10-05', fechaFin: '2026-10-06', lugar: '', enlace: 'https://zoom.us/j/123456', capacidad: 200, estado: 'Publicado', modalidad: 'Virtual', categoria: 'Academico', descripcion: 'Seminario sobre inteligencia artificial aplicada', tipoInscripcion: 'Con aprobacion' }
   ]);
 
+  const sesionesTotales = [
+    { id: 1, idEvento: 1, titulo: 'Introducción a AWS', ponente: 'Ing. Marcos Ruiz', inicio: '2026-08-15T10:00', fin: '2026-08-15T11:30', sala: 'Auditorio Principal', cupo: 250 },
+    { id: 2, idEvento: 1, titulo: 'Ciberseguridad 101', ponente: 'Dra. Elena Gómez', inicio: '2026-08-15T13:00', fin: '2026-08-15T15:00', sala: 'Sala B', cupo: 100 }
+  ];
+  
   // Logica que hace funcionar el buscador
   const eventosFiltrados = eventos.filter(evento => 
     evento.nombre.toLowerCase().includes(busqueda.toLowerCase())
@@ -46,6 +55,22 @@ const GestionEventos = () => {
     setEventos(eventos.filter(e => e.id !== eventoEliminar.id));
     setModalEliminar(false);
     setEventoEliminar(null);
+  };
+
+  // FUNCIONES PARA SESIONES
+  const abrirModalSesiones = (evento) => {
+    setEventoSeleccionado(evento);
+    setModalSesionesAbierto(true);
+  };
+  
+  const cerrarModalSesiones = () => {
+    setEventoSeleccionado(null);
+    setModalSesionesAbierto(false);
+  };
+  
+  const guardarSesion = (e) => {
+    e.preventDefault();
+    alert("Sesión registrada exitosamente");
   };
 
   // Colores segun estado
@@ -104,7 +129,7 @@ const GestionEventos = () => {
               const colorEstado = obtenerColorEstado(evento.estado);
               return (
                 <tr key={evento.id} style={{ borderBottom: '1px solid #eee' }}>
-                  <td style={{ padding: '12px' }}>{evento.nombre}</td>
+                  <td style={{ padding: '12px', fontWeight: 'bold' }}>{evento.nombre}</td>
                   <td style={{ padding: '12px' }}>{evento.fechaInicio}</td>
                   <td style={{ padding: '12px' }}>{evento.modalidad}</td>
                   <td style={{ padding: '12px' }}>{evento.categoria}</td>
@@ -115,6 +140,8 @@ const GestionEventos = () => {
                       </span>
                   </td>
                   <td style={{ padding: '12px' }}>
+                    {/* BOTÓN DE SESIONES */}
+                    <button onClick={() => abrirModalSesiones(evento)} style={{ marginRight: '10px', padding: '5px 10px', cursor: 'pointer', backgroundColor: 'var(--text-dark)', border: 'none', color: 'white', borderRadius: '3px', fontWeight: 'bold' }}>Sesiones</button>
                     <button onClick={() => abrirModal(evento)} style={{ marginRight: '10px', padding: '5px 10px', cursor: 'pointer', backgroundColor: 'var(--frosted-gray)', border: 'none', color: 'white', borderRadius: '3px' }}>Editar</button>
                     <button onClick={() => confirmarEliminar(evento)} style={{ padding: '5px 10px', cursor: 'pointer', backgroundColor: '#E36A6A', border: 'none', color: 'white', borderRadius: '3px' }}>Eliminar</button>
                   </td>
@@ -243,6 +270,107 @@ const GestionEventos = () => {
           </div>
         </div>
       )}
+
+      {/*  MODAL DE GESTIÓN DE SESIONES */}
+      {modalSesionesAbierto && (
+        <div style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', backgroundColor: 'rgba(0, 0, 0, 0.6)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1000 }}>
+          <div style={{ backgroundColor: 'var(--frosted-white)', padding: '30px', borderRadius: '8px', width: '800px', maxHeight: '90vh', overflowY: 'auto', boxShadow: '0 4px 20px rgba(0,0,0,0.3)' }}>
+            
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '2px solid var(--frosted-light)', paddingBottom: '15px', marginBottom: '20px' }}>
+              <h3 style={{ color: 'var(--frosted-blue)', margin: 0 }}>
+                Sesiones del Evento: <span style={{ color: 'var(--text-dark)' }}>{eventoSeleccionado?.nombre}</span>
+              </h3>
+              <button onClick={cerrarModalSesiones} style={{ background: 'none', border: 'none', fontSize: '20px', cursor: 'pointer', color: '#ff4d4d', fontWeight: 'bold' }}>X</button>
+            </div>
+
+            {/* Formulario para agregar nueva sesión */}
+            <form onSubmit={guardarSesion} style={{ backgroundColor: '#f8f9fa', padding: '20px', borderRadius: '8px', border: '1px solid #e0e0e0', marginBottom: '25px', display: 'flex', flexDirection: 'column', gap: '15px' }}>
+              
+              <h4 style={{ margin: '0 0 5px 0', color: 'var(--frosted-blue)', borderBottom: '1px solid #eee', paddingBottom: '10px' }}>Registrar Nueva Sesión</h4>
+              
+              <div style={{ display: 'flex', gap: '15px' }}>
+                <div style={{ flex: 1 }}>
+                  <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold', fontSize: '13px', color: '#555' }}>Título de la sesión *</label>
+                  <input type="text" required style={{ width: '100%', padding: '8px', border: '1px solid #ccc', borderRadius: '4px' }} />
+                </div>
+                <div style={{ flex: 1 }}>
+                  <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold', fontSize: '13px', color: '#555' }}>Ponente Asignado *</label>
+                  <select required style={{ width: '100%', padding: '8px', border: '1px solid #ccc', borderRadius: '4px' }}>
+                    <option value="">Seleccionar...</option>
+                    <option value="1">Ing. Marcos Ruiz</option>
+                    <option value="2">Dra. Elena Gómez</option>
+                  </select>
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', gap: '15px' }}>
+                <div style={{ flex: 1 }}>
+                  <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold', fontSize: '13px', color: '#555' }}>Fecha y Hora de Inicio *</label>
+                  <input type="datetime-local" required style={{ width: '100%', padding: '8px', border: '1px solid #ccc', borderRadius: '4px' }} />
+                </div>
+                <div style={{ flex: 1 }}>
+                  <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold', fontSize: '13px', color: '#555' }}>Fecha y Hora de Fin *</label>
+                  <input type="datetime-local" required style={{ width: '100%', padding: '8px', border: '1px solid #ccc', borderRadius: '4px' }} />
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', gap: '15px' }}>
+                <div style={{ flex: 2 }}>
+                  <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold', fontSize: '13px', color: '#555' }}>Sala o Enlace *</label>
+                  <input type="text" required style={{ width: '100%', padding: '8px', border: '1px solid #ccc', borderRadius: '4px' }} />
+                </div>
+                <div style={{ flex: 1 }}>
+                  <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold', fontSize: '13px', color: '#555' }}>Cupo Máximo *</label>
+                  <input type="number" required min="1" style={{ width: '100%', padding: '8px', border: '1px solid #ccc', borderRadius: '4px' }} />
+                </div>
+              </div>
+              
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
+                 <div style={{ flex: 1 }}>
+                   <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold', fontSize: '13px', color: '#555' }}>Material de Apoyo (Opcional)</label>
+                   <input type="file" style={{ width: '100%', fontSize: '13px' }} />
+                 </div>
+                 <button type="submit" style={{ padding: '10px 25px', backgroundColor: 'var(--text-dark)', color: 'white', border: 'none', borderRadius: '5px', fontWeight: 'bold', cursor: 'pointer' }}>
+                   + Agregar Sesión
+                 </button>
+              </div>
+
+            </form>
+
+            {/* Lista de sesiones existentes */}
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '14px' }}>
+              <thead>
+                <tr style={{ backgroundColor: 'var(--frosted-light)', textAlign: 'left' }}>
+                  <th style={{ padding: '10px', borderBottom: '2px solid #ddd' }}>Título</th>
+                  <th style={{ padding: '10px', borderBottom: '2px solid #ddd' }}>Ponente</th>
+                  <th style={{ padding: '10px', borderBottom: '2px solid #ddd' }}>Horario</th>
+                  <th style={{ padding: '10px', borderBottom: '2px solid #ddd' }}>Sala</th>
+                  <th style={{ padding: '10px', borderBottom: '2px solid #ddd' }}>Cupo</th>
+                  <th style={{ padding: '10px', borderBottom: '2px solid #ddd' }}>Acción</th>
+                </tr>
+              </thead>
+              <tbody>
+                {sesionesTotales.filter(s => s.idEvento === eventoSeleccionado?.id).map(sesion => (
+                  <tr key={sesion.id} style={{ borderBottom: '1px solid #eee' }}>
+                    <td style={{ padding: '10px', fontWeight: 'bold' }}>{sesion.titulo}</td>
+                    <td style={{ padding: '10px' }}>{sesion.ponente}</td>
+                    <td style={{ padding: '10px', fontSize: '12px', color: '#555' }}>
+                      {new Date(sesion.inicio).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})} - {new Date(sesion.fin).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
+                    </td>
+                    <td style={{ padding: '10px' }}>{sesion.sala}</td>
+                    <td style={{ padding: '10px' }}>{sesion.cupo}</td>
+                    <td style={{ padding: '10px' }}>
+                      <button onClick={() => window.confirm('¿Eliminar sesión?')} style={{ padding: '4px 8px', backgroundColor: '#ff4d4d', color: 'white', border: 'none', borderRadius: '3px', cursor: 'pointer' }}>Quitar</button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+
+          </div>
+        </div>
+      )}
+
     </AdminLayout>
   );
 };
