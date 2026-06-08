@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"time"
 
@@ -18,6 +19,7 @@ type HealthResponse struct {
 
 // RootHandler maneja la ruta raiz
 func RootHandler(w http.ResponseWriter, r *http.Request) {
+	fmt.Println("[DEBUG] RootHandler called:", r.Method, r.URL.Path)
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]string{
 		"app":     "EVENTCORE API",
