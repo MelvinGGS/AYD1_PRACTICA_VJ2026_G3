@@ -418,8 +418,8 @@ INSERT INTO Usuarios (
     activo
 ) VALUES (
     'Administrador EVENTCORE',
-    'admin@eventcore.com',
-    'admin',
+    'eventcoreg3@gmail.com',
+    '$2a$10$6c6mK740/h8blxbeFVSJ6uRSgRe3tNW39Cn0HrG59tHnOGI77ozcy',
     '50212345678',
     'EVENTCORE',
     'Administrador del Sistema',

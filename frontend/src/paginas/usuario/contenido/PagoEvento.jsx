@@ -26,6 +26,21 @@ function PagoEvento() {
         { id: 2, ultimos4: "7891", tipo: "Crédito" }
     ];
 
+    const handleSubirComprobante = (eventoCambio) => {
+        const file = eventoCambio.target.files[0];
+        if (!file) {
+            setComprobante(null);
+            return;
+        }
+        if (file.name.endsWith('.txt')) {
+            const reader = new FileReader();
+            reader.onload = (e) => setComprobante(e.target.result);
+            reader.readAsText(file);
+        } else {
+            setComprobante("Archivo adjunto: " + file.name);
+        }
+    };
+
     const procesarPago = (eventoFormulario) => {
         eventoFormulario.preventDefault();
         const requierePago = ticketActual.precio > 0;
@@ -241,10 +256,8 @@ function PagoEvento() {
                                         <input
                                             type="file"
                                             id="comprobanteTransferencia"
-                                            accept="image/*,.pdf"
-                                            onChange={(eventoCambio) =>
-                                                setComprobante(eventoCambio.target.files[0] || null)
-                                            }
+                                            accept="image/*,.pdf,.txt"
+                                            onChange={handleSubirComprobante}
                                         />
 
                                         <small>

@@ -3,10 +3,12 @@ package handlers
 import (
 	"database/sql"
 	"encoding/json"
+	"fmt"
 	"net/http"
 
 	"eventcore/config"
 	"eventcore/models"
+	"eventcore/utils"
 )
 
 // Listar o obtener pagos
@@ -232,6 +234,26 @@ func UpdateReembolso(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Error al actualizar reembolso: "+err.Error(), http.StatusInternalServerError)
 		return
 	}
+
+	if body.Estado == "aprobado" || body.Estado == "aprobada" || body.Estado == "Aprobado" {
+		query := `
+			SELECT u.correo_electronico, u.nombre_completo, e.titulo, s.monto_reembolso
+			FROM SolicitudesCancelacion s
+			JOIN Inscripciones i ON s.id_inscripcion = i.id_inscripcion
+			JOIN Usuarios u ON i.id_usuario = u.id_usuario
+			JOIN Eventos e ON i.id_evento = e.id_evento
+			WHERE s.id_solicitud = @p1
+		`
+		var correo, nombre, titulo string
+		var monto float64
+		errEmail := config.DB.QueryRowContext(r.Context(), query, sql.Named("p1", id)).Scan(&correo, &nombre, &titulo, &monto)
+		if errEmail == nil {
+			linkPDF := "https://drive.google.com/file/d/comprobante-generico-reembolso/view"
+			montoStr := fmt.Sprintf("Q. %.2f", monto)
+			utils.EnviarCorreoReembolsoProcesado(correo, nombre, titulo, montoStr, linkPDF)
+		}
+	}
+
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]string{"message": "Reembolso actualizado"})
 }

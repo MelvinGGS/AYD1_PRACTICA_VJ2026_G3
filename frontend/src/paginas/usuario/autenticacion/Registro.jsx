@@ -6,18 +6,56 @@ function Registro() {
 
     const navigate = useNavigate();
     const [validado, setValidado] = useState(false);
+    const [error, setError] = useState("");
+    const [cargando, setCargando] = useState(false);
 
-    const manejarSubmit = (e) => {
+    const manejarSubmit = async (e) => {
         const formulario = e.currentTarget;
-
         e.preventDefault();
+
         if (!formulario.checkValidity()) {
             e.stopPropagation();
-        } else {
-            navigate('/confirmar-correo');
+            setValidado(true);
+            return;
         }
 
         setValidado(true);
+        setCargando(true);
+        setError("");
+
+        const datos = new FormData(formulario);
+        // Manejar subida de imagen simulada o basica
+        // Como el backend pide fotografia_url, usaremos un string temporal o base64
+        // En una app real aqui subirias la imagen a S3/Cloudinary y pasarias la URL.
+        const requestData = {
+            nombre_completo: datos.get("nombre_completo"),
+            correo_electronico: datos.get("correo_electronico"),
+            contrasena: datos.get("contrasena"),
+            telefono: datos.get("telefono"),
+            organizacion: datos.get("organizacion"),
+            cargo: datos.get("cargo"),
+            pais_residencia: datos.get("pais_residencia"),
+            fotografia_url: "https://avatar.iran.liara.run/public" // Placeholder
+        };
+
+        try {
+            const respuesta = await fetch("http://localhost:3001/api/auth/registro", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(requestData)
+            });
+
+            if (respuesta.ok) {
+                // Redirigir a confirmar correo
+                navigate('/confirmar-correo');
+            } else {
+                const texto = await respuesta.text();
+                setError(texto || "Error al registrar la cuenta.");
+            }
+        } catch (err) {
+            setError("Error de conexion con el servidor.");
+        }
+        setCargando(false);
     };
 
     return (
@@ -53,6 +91,7 @@ function Registro() {
 
                                 <input
                                     type="text"
+                                    name="nombre_completo"
                                     className="form-control"
                                     placeholder="Ingresa tu nombre completo"
                                     required
@@ -70,6 +109,7 @@ function Registro() {
 
                                 <input
                                     type="email"
+                                    name="correo_electronico"
                                     className="form-control"
                                     placeholder="Ingresa tu correo electrónico"
                                     required
@@ -87,6 +127,7 @@ function Registro() {
 
                                 <input
                                     type="password"
+                                    name="contrasena"
                                     className="form-control"
                                     placeholder="********"
                                     minLength="8"
@@ -105,6 +146,7 @@ function Registro() {
 
                                 <input
                                     type="tel"
+                                    name="telefono"
                                     className="form-control"
                                     placeholder="22224444"
                                     pattern="[0-9]{8}"
@@ -123,6 +165,7 @@ function Registro() {
 
                                 <input
                                     type="text"
+                                    name="organizacion"
                                     className="form-control"
                                     placeholder="USAC, etc."
                                     required
@@ -142,6 +185,7 @@ function Registro() {
 
                                     <input
                                         type="text"
+                                        name="cargo"
                                         className="form-control"
                                         placeholder="Opcional"
                                     />
@@ -154,6 +198,7 @@ function Registro() {
 
                                     <input
                                         type="text"
+                                        name="pais_residencia"
                                         className="form-control"
                                         placeholder="Guatemala"
                                         required
@@ -183,11 +228,18 @@ function Registro() {
                                 </div>
                             </div>
 
+                            {error && (
+                                <div style={{ backgroundColor: '#f8d7da', color: '#721c24', padding: '10px', borderRadius: '5px', marginBottom: '15px', fontSize: '14px', textAlign: 'center' }}>
+                                    {error}
+                                </div>
+                            )}
+
                             <button
                                 type="submit"
                                 className="btn btn-primary w-100"
+                                disabled={cargando}
                             >
-                                Registrarse
+                                {cargando ? 'Registrando...' : 'Registrarse'}
                             </button>
 
                             <p className="text-center mt-3">

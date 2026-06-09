@@ -4,7 +4,7 @@ services:
     container_name: eventcore-db
     environment:
       ACCEPT_EULA: "Y"
-      MSSQL_SA_PASSWORD: "G3_EventCore!"
+      MSSQL_SA_PASSWORD: "${DB_PASSWORD}"
       MSSQL_PID: "Developer"
     ports:
       - "1433:1433"
@@ -12,7 +12,7 @@ services:
       - sqlserver-data:/var/opt/mssql
       - ./init.sql:/docker-entrypoint-initdb.d/init.sql
     healthcheck:
-      test: /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "G3_EventCore!" -C -Q "SELECT 1" || exit 1
+      test: /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "${DB_PASSWORD}" -C -Q "SELECT 1" || exit 1
       interval: 15s
       timeout: 10s
       retries: 15
@@ -31,7 +31,7 @@ services:
       /bin/bash -c "
         echo 'Esperando a que SQL Server este listo...';
         sleep 10;
-        /opt/mssql-tools18/bin/sqlcmd -S sqlserver -U sa -P 'G3_EventCore!' -C -i /init.sql;
+        /opt/mssql-tools18/bin/sqlcmd -S sqlserver -U sa -P '${DB_PASSWORD}' -C -i /init.sql;
         echo 'Base de datos EVENTCORE inicializada.';
       "
 

@@ -207,19 +207,20 @@ func CreateEvento(w http.ResponseWriter, r *http.Request) {
 
 	var ubicacion *string
 	var enlace *string
-	if modalidad == "presencial" {
+	switch modalidad {
+	case "presencial":
 		if strings.TrimSpace(req.Lugar) == "" {
 			http.Error(w, "Lugar obligatorio para modalidad presencial", http.StatusBadRequest)
 			return
 		}
 		ubicacion = &req.Lugar
-	} else if modalidad == "virtual" {
+	case "virtual":
 		if strings.TrimSpace(req.Enlace) == "" {
 			http.Error(w, "Enlace obligatorio para modalidad virtual", http.StatusBadRequest)
 			return
 		}
 		enlace = &req.Enlace
-	} else { // hibrida
+	default: // hibrida
 		if strings.TrimSpace(req.Lugar) == "" && strings.TrimSpace(req.Enlace) == "" {
 			http.Error(w, "Lugar o enlace obligatorio para modalidad hibrida", http.StatusBadRequest)
 			return
@@ -356,19 +357,20 @@ func UpdateEvento(w http.ResponseWriter, r *http.Request) {
 
 	var ubicacion *string
 	var enlace *string
-	if modalidad == "presencial" {
+	switch modalidad {
+	case "presencial":
 		if strings.TrimSpace(req.Lugar) == "" {
 			http.Error(w, "Lugar obligatorio para modalidad presencial", http.StatusBadRequest)
 			return
 		}
 		ubicacion = &req.Lugar
-	} else if modalidad == "virtual" {
+	case "virtual":
 		if strings.TrimSpace(req.Enlace) == "" {
 			http.Error(w, "Enlace obligatorio para modalidad virtual", http.StatusBadRequest)
 			return
 		}
 		enlace = &req.Enlace
-	} else { // hibrida
+	default: // hibrida
 		if strings.TrimSpace(req.Lugar) == "" && strings.TrimSpace(req.Enlace) == "" {
 			http.Error(w, "Lugar o enlace obligatorio para modalidad hibrida", http.StatusBadRequest)
 			return

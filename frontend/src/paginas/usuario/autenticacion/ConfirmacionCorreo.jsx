@@ -1,9 +1,15 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import "../../../estilos/aute.css";
 
 function ConfirmacionCorreo() {
   const navigate = useNavigate();
+  const location = useLocation();
+  
+  // Extraer estado si venimos de Login (2FA Administrador)
+  const esAdmin2FA = location.state?.esAdmin2FA || false;
+  const correoAdmin = location.state?.correo || "";
+
   const [codigo, setCodigo] = useState("");
   const [confirmado, setConfirmado] = useState(false);
   const [error, setError] = useState("");
@@ -21,10 +27,39 @@ function ConfirmacionCorreo() {
     setError("");
 
     try {
-      const respuesta = await fetch("http://localhost:3001/api/auth/confirmar?token=" + codigo);
+      let respuesta;
+      
+      if (esAdmin2FA) {
+        // Flujo 2FA Administrador
+        respuesta = await fetch("http://localhost:3001/api/auth/verificar-2fa", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            correo_electronico: correoAdmin,
+            codigo_2fa: codigo
+          })
+        });
+      } else {
+        // Flujo confirmacion de registro normal (GET)
+        respuesta = await fetch("http://localhost:3001/api/auth/confirmar?token=" + codigo);
+      }
 
-      if (respuesta.ok) {
-        setConfirmado(true);
+      if (respuesta.ok || respuesta.status === 202) {
+        if (esAdmin2FA) {
+          // Si es 2FA, guardamos token y vamos directo al dashboard
+          const data = await respuesta.json();
+          localStorage.setItem("token", data.token);
+          localStorage.setItem("rol", data.rol);
+          
+          if (data.rol === "administrador" || data.rol === "admin") {
+            navigate('/dashboard');
+          } else {
+            navigate('/eventos');
+          }
+        } else {
+          // Si es registro normal, mostramos mensaje de exito
+          setConfirmado(true);
+        }
       } else {
         const texto = await respuesta.text();
         setError(texto || "El codigo es invalido o ya fue utilizado.");
@@ -54,17 +89,17 @@ function ConfirmacionCorreo() {
             {!confirmado ? (
               <>
                 <h2 className="text-center mb-3">
-                  Confirma tu Correo
+                  {esAdmin2FA ? "Autenticación de 2 Pasos" : "Confirma tu Correo"}
                 </h2>
 
                 <p style={{ color: 'var(--color-secundario)', textAlign: 'center', marginBottom: '25px', fontSize: '14px' }}>
-                  Hemos enviado un codigo de confirmacion a tu correo electronico. Ingresalo a continuacion para activar tu cuenta.
+                  Hemos enviado un codigo de seis dígitos a tu correo electronico. Ingresalo a continuacion para {esAdmin2FA ? "iniciar sesión" : "activar tu cuenta"}.
                 </p>
 
                 <form onSubmit={manejarConfirmacion}>
                   <div className="mb-3">
                     <label className="form-label">
-                      Codigo de Confirmacion
+                      Codigo de Verificación
                     </label>
 
                     <input
@@ -88,7 +123,7 @@ function ConfirmacionCorreo() {
                     className="btn btn-primary w-100"
                     disabled={cargando}
                   >
-                    {cargando ? 'Verificando...' : 'Confirmar'}
+                    {cargando ? 'Verificando...' : 'Confirmar Código'}
                   </button>
 
                   <p style={{ color: 'var(--color-secundario)', textAlign: 'center', marginTop: '15px', fontSize: '13px' }}>

@@ -3,7 +3,6 @@ package handlers
 import (
 	"crypto/rand"
 	"database/sql"
-	"encoding/hex"
 	"encoding/json"
 	"log"
 	"net/http"
@@ -44,13 +43,13 @@ type RestablecerRequest struct {
 	NuevaContrasena   string `json:"nueva_contrasena"`
 }
 
-// generarToken crea un string aleatorio para la confirmación de correo
+// generarToken crea un string aleatorio de 6 digitos para la confirmación de correo
 func generarToken() (string, error) {
-	bytes := make([]byte, 16)
-	if _, err := rand.Read(bytes); err != nil {
+	n, err := rand.Int(rand.Reader, big.NewInt(1000000))
+	if err != nil {
 		return "", err
 	}
-	return hex.EncodeToString(bytes), nil
+	return fmt.Sprintf("%06d", n.Int64()), nil
 }
 
 // RegistroAsistente maneja la creación de nuevos usuarios
