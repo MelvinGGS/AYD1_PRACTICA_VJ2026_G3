@@ -12,6 +12,7 @@ import MisEventos from "./paginas/usuario/contenido/MisEventos";
 import GestionPonentes from "./paginas/admin/GestionPonentes.jsx";
 import PagosReportes from "./paginas/admin/PagosReportes.jsx";
 import MiPerfil from "./paginas/usuario/contenido/MiPerfil";
+import AyudaSoporte from "./paginas/usuario/contenido/Ayuda.jsx";
 
 
 function App() {
@@ -30,6 +31,7 @@ function App() {
       <Route path="/admin/ponentes" element={<GestionPonentes />} />
       <Route path="/admin/pagos" element={<PagosReportes />} />
       <Route path="/perfil" element={<MiPerfil />} />
+      <Route path="/ayuda" element={<AyudaSoporte />} />
     </Routes>
   );
 }
