@@ -8,6 +8,8 @@ import (
 
 	"eventcore/config"
 	"eventcore/models"
+
+	"golang.org/x/crypto/bcrypt"
 )
 
 // GetUsuarios obtiene la lista de usuarios activos
@@ -159,4 +161,70 @@ func DeleteUsuario(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]string{"message": "Usuario eliminado exitosamente (borrado logico)"})
+}
+
+// CreateUsuarioAdmin permite al admin crear usuarios directamente
+func CreateUsuarioAdmin(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Metodo no permitido", http.StatusMethodNotAllowed)
+		return
+	}
+
+	var req struct {
+		NombreCompleto    string `json:"nombre_completo"`
+		CorreoElectronico string `json:"correo_electronico"`
+		Contrasena        string `json:"contrasena"`
+		Telefono          string `json:"telefono"`
+		Organizacion      string `json:"organizacion"`
+		Cargo             string `json:"cargo"`
+		PaisResidencia    string `json:"pais_residencia"`
+		FotografiaURL     string `json:"fotografia_url"`
+		Rol               string `json:"rol"`
+	}
+
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		http.Error(w, "Cuerpo de la peticion invalido", http.StatusBadRequest)
+		return
+	}
+
+	if req.NombreCompleto == "" || req.CorreoElectronico == "" || req.Contrasena == "" {
+		http.Error(w, "Faltan campos obligatorios", http.StatusBadRequest)
+		return
+	}
+
+	hash, err := bcrypt.GenerateFromPassword([]byte(req.Contrasena), bcrypt.DefaultCost)
+	if err != nil {
+		http.Error(w, "Error interno al procesar la contraseña", http.StatusInternalServerError)
+		return
+	}
+
+	rolDB := strings.ToLower(req.Rol)
+	if rolDB != "administrador" && rolDB != "asistente" {
+		rolDB = "asistente" // Valor por defecto seguro
+	}
+
+	query := `
+		INSERT INTO Usuarios (
+			nombre_completo, correo_electronico, contrasena_hash, telefono,
+			organizacion, cargo, pais_residencia, fotografia_url,
+			rol, correo_confirmado, activo
+		)
+		VALUES (@p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, 1, 1)
+	`
+
+	_, err = config.DB.ExecContext(r.Context(), query,
+		req.NombreCompleto, req.CorreoElectronico, string(hash), req.Telefono,
+		req.Organizacion, req.Cargo, req.PaisResidencia, req.FotografiaURL, rolDB,
+	)
+
+	if err != nil {
+		http.Error(w, "Error al crear el usuario en la BD: "+err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusCreated)
+	json.NewEncoder(w).Encode(map[string]string{
+		"message": "Usuario creado exitosamente",
+	})
 }

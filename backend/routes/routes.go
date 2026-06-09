@@ -46,6 +46,8 @@ func ConfigurarRutas() *http.ServeMux {
 		switch r.Method {
 		case http.MethodGet:
 			handlers.GetUsuarios(w, r)
+		case http.MethodPost:
+			handlers.CreateUsuarioAdmin(w, r)
 		case http.MethodPut:
 			handlers.UpdateUsuario(w, r)
 		case http.MethodDelete:
@@ -54,6 +56,22 @@ func ConfigurarRutas() *http.ServeMux {
 			http.Error(w, "Metodo no permitido", http.StatusMethodNotAllowed)
 		}
 	})))
+
+	// Ponentes (Lectura general, mutación solo para Administrador)
+	mux.HandleFunc("/api/ponentes", middlewares.ValidarJWT(func(w http.ResponseWriter, r *http.Request) {
+		switch r.Method {
+		case http.MethodGet:
+			handlers.GetPonentes(w, r)
+		case http.MethodPost:
+			middlewares.SoloAdmin(handlers.CreatePonente)(w, r)
+		case http.MethodPut:
+			middlewares.SoloAdmin(handlers.UpdatePonente)(w, r)
+		case http.MethodDelete:
+			middlewares.SoloAdmin(handlers.DeletePonente)(w, r)
+		default:
+			http.Error(w, "Metodo no permitido", http.StatusMethodNotAllowed)
+		}
+	}))
 
 	// Eventos (Lectura general, mutación solo para Administrador)
 	mux.HandleFunc("/api/eventos", middlewares.ValidarJWT(func(w http.ResponseWriter, r *http.Request) {
