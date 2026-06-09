@@ -6,19 +6,59 @@ import "../../../estilos/aute.css";
 function Login() {
 
   const navigate = useNavigate();
-
   const [validado, setValidado] = useState(false);
+  const [error, setError] = useState("");
+  const [cargando, setCargando] = useState(false);
 
-  const manejarSubmit = (e) => {
+  const manejarSubmit = async (e) => {
     const formulario = e.currentTarget;
+    e.preventDefault();
 
     if (!formulario.checkValidity()) {
-      e.preventDefault();
       e.stopPropagation();
+      setValidado(true);
+      return;
     }
 
     setValidado(true);
-    navigate('/dashboard');
+    setCargando(true);
+    setError("");
+
+    const datos = new FormData(formulario);
+    const requestData = {
+      correo_electronico: datos.get("correo_electronico"),
+      contrasena: datos.get("contrasena")
+    };
+
+    try {
+      const respuesta = await fetch("http://localhost:3001/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(requestData)
+      });
+
+      if (respuesta.status === 202) {
+        // Administrador requiere 2FA
+        navigate('/confirmar-correo', { state: { esAdmin2FA: true, correo: requestData.correo_electronico } });
+      } else if (respuesta.ok) {
+        // Login exitoso, guardar token y redirigir
+        const data = await respuesta.json();
+        localStorage.setItem("token", data.token);
+        localStorage.setItem("rol", data.rol);
+        
+        if (data.rol === "administrador" || data.rol === "admin") {
+          navigate('/dashboard');
+        } else {
+          navigate('/eventos');
+        }
+      } else {
+        const texto = await respuesta.text();
+        setError(texto || "Credenciales invalidas");
+      }
+    } catch (err) {
+      setError("Error al conectar con el servidor.");
+    }
+    setCargando(false);
   };
 
   return (
@@ -53,6 +93,7 @@ function Login() {
 
                 <input
                   type="email"
+                  name="correo_electronico"
                   className="form-control"
                   placeholder="Ingresa tu correo electrónico"
                   required
@@ -70,6 +111,7 @@ function Login() {
 
                 <input
                   type="password"
+                  name="contrasena"
                   className="form-control"
                   placeholder="********"
                   minLength="8"
@@ -81,11 +123,18 @@ function Login() {
                 </div>
               </div>
 
+              {error && (
+                <div style={{ backgroundColor: '#f8d7da', color: '#721c24', padding: '10px', borderRadius: '5px', marginBottom: '15px', fontSize: '14px', textAlign: 'center' }}>
+                  {error}
+                </div>
+              )}
+
               <button
                 type="submit"
                 className="btn btn-primary w-100"
+                disabled={cargando}
               >
-                Ingresar
+                {cargando ? 'Ingresando...' : 'Ingresar'}
               </button>
 
               <p className="text-center mt-3">
