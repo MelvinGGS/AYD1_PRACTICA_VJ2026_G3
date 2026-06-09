@@ -1,0 +1,84 @@
+
+/* cont princ */
+.ayuda-contenedor-principal {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 70vh; 
+    padding: 20px;
+}
+
+/* card pri*/
+.ayuda-tarjeta {
+    background-color: var(--color-blanco);
+    border-radius: var(--radio); 
+    padding: 3rem 2rem;
+    max-width: 550px;
+    width: 100%;
+    text-align: center;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+    border-top: 6px solid var(--color-primario); 
+}
+
+.ayuda-icono-principal {
+    width: 100px;
+    height: 100px;
+    object-fit: contain;
+    margin-bottom: 1.5rem;
+}
+
+.ayuda-titulo {
+    color: var(--color-primario); 
+    font-weight: 700;
+    margin-bottom: 1rem;
+    font-size: 2rem;
+}
+
+.ayuda-texto {
+    color: var(--color-secundario); 
+    font-size: 1.1rem;
+    margin-bottom: 2.5rem;
+    line-height: 1.6;
+}
+
+
+.ayuda-caja-contacto {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem 2rem;
+    background-color: var(--color-blanco);
+    border-radius: var(--radio); 
+    border: 2px dashed var(--color-primario); 
+    cursor: pointer;
+    transition: all 0.3s ease; 
+}
+
+.ayuda-caja-contacto:hover {
+    background-color: var(--color-fondo); 
+    transform: translateY(-5px); 
+    box-shadow: 0 10px 20px rgba(92, 126, 143, 0.2); 
+}
+
+.ayuda-icono-correo {
+    width: 40px;
+    height: 40px;
+    object-fit: contain;
+    margin-bottom: 0.5rem;
+}
+
+
+.ayuda-etiqueta-correo {
+    color: var(--color-secundario); 
+    margin-bottom: 0.25rem;
+    font-size: 0.9rem;
+}
+
+
+.ayuda-enlace-correo {
+    color: var(--color-primario); 
+    font-size: 1.5rem;
+    font-weight: 700;
+    text-decoration: none;
+}

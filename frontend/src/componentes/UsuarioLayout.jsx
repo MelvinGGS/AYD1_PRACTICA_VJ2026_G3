@@ -91,17 +91,19 @@ function UsuarioLayout({ children }) {
 
                         </ul>
 
-                        <button className="btn btn-cerrar">
+                        <Link className="nav-link" to="/">
+                            <button className="btn btn-cerrar">
 
-                            Cerrar Sesión
+                                Cerrar Sesión
 
-                            <img
-                                src={CerrarIcon}
-                                alt="Salir"
-                                className="salir"
-                            />
+                                <img
+                                    src={CerrarIcon}
+                                    alt="Salir"
+                                    className="salir"
+                                />
 
-                        </button>
+                            </button>
+                        </Link>
 
                     </div>
 

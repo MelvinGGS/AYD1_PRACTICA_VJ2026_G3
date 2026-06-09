@@ -6,6 +6,9 @@ import ExplorarEventos from "../paginas/usuario/contenido/ExplorarEventos";
 import DetalleEvento from "../paginas/usuario/contenido/DetalleEvento";
 import PagoEvento from "../paginas/usuario/contenido/PagoEvento";
 import MisEventos from "../paginas/usuario/contenido/MisEventos";
+import MiPerfil from "../paginas/usuario/contenido/MiPerfil";
+import AyudaSoporte from "../paginas/usuario/contenido/Ayuda";
+
 
 function AppRutas() {
   return (
@@ -37,7 +40,19 @@ function AppRutas() {
           path="/inscripciones"
           element={<MisEventos />}
         />
+
+        <Route
+          path="/perfil"
+          element={<MiPerfil />}
+        />
+
+        <Route
+          path="/ayuda"
+          element={<AyudaSoporte />}
+        />
+
       </Routes>
+
     </BrowserRouter>
   );
 }
