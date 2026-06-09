@@ -5,6 +5,9 @@ const GestionPonentes = () => {
   const [modalAbierto, setModalAbierto] = useState(false);
   const [ponenteEditando, setPonenteEditando] = useState(null);
   const [busqueda, setBusqueda] = useState("");
+  const [mensaje, setMensaje] = useState(null);
+  const [modalEliminar, setModalEliminar] = useState(false);
+  const [ponenteEliminar, setPonenteEliminar] = useState(null);
 
   const ponentes = [
     { id: 1, nombre: 'Dra. Elena Gómez', correo: 'elena.gomez@tech.com', especialidad: 'Ciberseguridad', institucion: 'Tech Security Corp', biografia: 'Experta en seguridad en la nube con 10 años de experiencia.', redes: 'linkedin.com/in/elenagomez', estado: 'Confirmado' },
@@ -28,8 +31,20 @@ const GestionPonentes = () => {
 
   const guardarPonente = (e) => {
     e.preventDefault();
-    alert("Ponente guardado exitosamente");
+    setMensaje("Ponente guardado exitosamente");
     cerrarModal();
+  };
+
+  const confirmarEliminar = (ponente) => {
+    setPonenteEliminar(ponente);
+    setModalEliminar(true);
+  };
+
+  const eliminarPonente = () => {
+    // Aca iria la logica de eliminacion
+    setMensaje("Ponente desactivado exitosamente");
+    setModalEliminar(false);
+    setPonenteEliminar(null);
   };
 
   return (
@@ -81,7 +96,7 @@ const GestionPonentes = () => {
                 </td>
                 <td style={{ padding: '12px' }}>
                   <button onClick={() => abrirModal(ponente)} style={{ marginRight: '10px', padding: '5px 10px', cursor: 'pointer', backgroundColor: 'var(--frosted-gray)', border: 'none', color: 'white', borderRadius: '3px' }}>Editar</button>
-                  <button onClick={() => window.confirm('¿Deseas eliminar este ponente?')} style={{ padding: '5px 10px', cursor: 'pointer', backgroundColor: '#E36A6A', border: 'none', color: 'white', borderRadius: '3px' }}>Eliminar</button>
+                  <button onClick={() => confirmarEliminar(ponente)} style={{ padding: '5px 10px', cursor: 'pointer', backgroundColor: '#E36A6A', border: 'none', color: 'white', borderRadius: '3px' }}>Eliminar</button>
                 </td>
               </tr>
             ))}
@@ -148,6 +163,38 @@ const GestionPonentes = () => {
           </div>
         </div>
       )}
+
+      {/* MODAL DE MENSAJE SIMPLE */}
+      {mensaje && (
+        <div style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', backgroundColor: 'rgba(0, 0, 0, 0.5)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1100 }}>
+          <div style={{ backgroundColor: 'var(--frosted-white)', padding: '20px 30px', borderRadius: '8px', boxShadow: '0 4px 15px rgba(0,0,0,0.2)', textAlign: 'center', minWidth: '300px' }}>
+            <h3 style={{ color: 'var(--frosted-blue)', margin: '0 0 15px 0' }}>Exito</h3>
+            <p style={{ color: 'var(--text-dark)', margin: '0 0 20px 0' }}>{mensaje}</p>
+            <button onClick={() => setMensaje(null)} style={{ padding: '8px 20px', backgroundColor: 'var(--frosted-blue)', color: 'white', border: 'none', borderRadius: '5px', cursor: 'pointer', fontWeight: 'bold' }}>Entendido</button>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL DE CONFIRMACION PARA ELIMINAR */}
+      {modalEliminar && (
+        <div style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', backgroundColor: 'rgba(0, 0, 0, 0.5)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1100 }}>
+          <div style={{ backgroundColor: 'var(--frosted-white)', padding: '30px', borderRadius: '8px', width: '400px', boxShadow: '0 4px 15px rgba(0,0,0,0.2)', textAlign: 'center' }}>
+            <h3 style={{ color: '#E36A6A', marginBottom: '15px' }}>Eliminar Ponente</h3>
+            <p style={{ color: '#333', marginBottom: '25px' }}>
+              ¿Estás seguro de que deseas eliminar al ponente <strong>{ponenteEliminar?.nombre}</strong>?
+            </p>
+            <div style={{ display: 'flex', justifyContent: 'center', gap: '10px' }}>
+              <button onClick={() => { setModalEliminar(false); setPonenteEliminar(null); }} style={{ padding: '10px 20px', backgroundColor: 'var(--frosted-gray)', color: 'white', border: 'none', borderRadius: '5px', cursor: 'pointer', fontWeight: 'bold' }}>
+                Cancelar
+              </button>
+              <button onClick={eliminarPonente} style={{ padding: '10px 20px', backgroundColor: '#E36A6A', color: 'white', border: 'none', borderRadius: '5px', cursor: 'pointer', fontWeight: 'bold' }}>
+                Eliminar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
     </AdminLayout>
   );
 };

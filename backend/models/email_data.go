@@ -30,6 +30,7 @@ type DatosReembolso struct {
 	NombreUsuario    string
 	NombreEvento     string
 	MontoReembolsado string
+	LinkPDF          string
 }
 
 // DatosInvitacion contiene los datos para email-invitacion-evento.html

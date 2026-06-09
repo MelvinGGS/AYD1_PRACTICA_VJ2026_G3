@@ -4,6 +4,7 @@ import AdminLayout from '../../componentes/AdminLayout.jsx';
 const PagosReportes = () => {
   // Estado para controlar qué reporte se está viendo
   const [reporteActivo, setReporteActivo] = useState('ingresos');
+  const [mensaje, setMensaje] = useState(null);
 
   // MOCK DATA PARA LOS REPORTES
   const ingresos = [
@@ -200,7 +201,7 @@ const PagosReportes = () => {
                   <td style={tdStyle}>
                     {/* Botón para que el admin apruebe el reembolso y envíe el PDF */}
                     {row.estado === 'En Revisión' && (
-                        <button onClick={() => alert('Generando PDF de comprobante y enviando por correo...')} style={{ padding: '5px 10px', cursor: 'pointer', backgroundColor: 'var(--frosted-blue)', border: 'none', color: 'white', borderRadius: '3px' }}>Aprobar y Enviar PDF</button>
+                        <button onClick={() => setMensaje('Generando PDF de comprobante y enviando por correo...')} style={{ padding: '5px 10px', cursor: 'pointer', backgroundColor: 'var(--frosted-blue)', border: 'none', color: 'white', borderRadius: '3px' }}>Aprobar y Enviar PDF</button>
                     )}
                   </td>
                 </tr>
@@ -273,6 +274,18 @@ const PagosReportes = () => {
         )}
 
       </div>
+
+      {/* MODAL DE MENSAJE SIMPLE */}
+      {mensaje && (
+        <div style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', backgroundColor: 'rgba(0, 0, 0, 0.5)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1100 }}>
+          <div style={{ backgroundColor: 'var(--frosted-white)', padding: '20px 30px', borderRadius: '8px', boxShadow: '0 4px 15px rgba(0,0,0,0.2)', textAlign: 'center', minWidth: '300px' }}>
+            <h3 style={{ color: 'var(--frosted-blue)', margin: '0 0 15px 0' }}>Exito</h3>
+            <p style={{ color: 'var(--text-dark)', margin: '0 0 20px 0' }}>{mensaje}</p>
+            <button onClick={() => setMensaje(null)} style={{ padding: '8px 20px', backgroundColor: 'var(--frosted-blue)', color: 'white', border: 'none', borderRadius: '5px', cursor: 'pointer', fontWeight: 'bold' }}>Entendido</button>
+          </div>
+        </div>
+      )}
+
     </AdminLayout>
   );
 };

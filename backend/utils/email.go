@@ -122,3 +122,25 @@ func EnviarCorreoRecuperacion(destinatario, nombreUsuario, codigo string) error 
 		datos,
 	)
 }
+
+// EnviarCorreoReembolsoProcesado envía el comprobante genérico de reembolso
+func EnviarCorreoReembolsoProcesado(destinatario, nombreUsuario, nombreEvento, monto, linkPDF string) error {
+	datos := struct {
+		NombreUsuario    string
+		NombreEvento     string
+		MontoReembolsado string
+		LinkPDF          string
+	}{
+		NombreUsuario:    nombreUsuario,
+		NombreEvento:     nombreEvento,
+		MontoReembolsado: monto,
+		LinkPDF:          linkPDF,
+	}
+
+	return EnviarCorreoHTML(
+		destinatario,
+		"Reembolso Procesado - EVENTCORE",
+		"email-reembolso-procesado.html",
+		datos,
+	)
+}

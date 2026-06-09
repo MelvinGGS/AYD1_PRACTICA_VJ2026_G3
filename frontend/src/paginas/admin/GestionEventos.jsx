@@ -5,6 +5,7 @@ const GestionEventos = () => {
   const [modalAbierto, setModalAbierto] = useState(false);
   const [eventoEditando, setEventoEditando] = useState(null);
   const [busqueda, setBusqueda] = useState("");
+  const [mensaje, setMensaje] = useState(null);
 
   // Modal de confirmacion para eliminar 
   const [modalEliminar, setModalEliminar] = useState(false);
@@ -13,6 +14,8 @@ const GestionEventos = () => {
   // ESTADOS PARA SESIONES
   const [modalSesionesAbierto, setModalSesionesAbierto] = useState(false);
   const [eventoSeleccionado, setEventoSeleccionado] = useState(null);
+  const [modalEliminarSesion, setModalEliminarSesion] = useState(false);
+  const [sesionEliminar, setSesionEliminar] = useState(null);
 
   const [eventos, setEventos] = useState([
     { id: 1, nombre: 'Congreso de Tecnologia 2026', fechaInicio: '2026-08-15', fechaFin: '2026-08-17', lugar: 'Auditorio Principal', enlace: '', capacidad: 500, estado: 'Publicado', modalidad: 'Presencial', categoria: 'Tecnologico', descripcion: 'Congreso anual de tecnologia e innovacion', tipoInscripcion: 'Abierta' },
@@ -42,7 +45,7 @@ const GestionEventos = () => {
 
   const guardarEvento = (e) => {
     e.preventDefault();
-    alert("Evento guardado exitosamente");
+    setMensaje("Evento guardado exitosamente");
     cerrarModal();
   };
 
@@ -70,7 +73,18 @@ const GestionEventos = () => {
   
   const guardarSesion = (e) => {
     e.preventDefault();
-    alert("Sesión registrada exitosamente");
+    setMensaje("Sesión registrada exitosamente");
+  };
+
+  const confirmarEliminarSesion = (sesion) => {
+    setSesionEliminar(sesion);
+    setModalEliminarSesion(true);
+  };
+
+  const eliminarSesion = () => {
+    setMensaje("Sesión eliminada exitosamente");
+    setModalEliminarSesion(false);
+    setSesionEliminar(null);
   };
 
   // Colores segun estado
@@ -360,13 +374,44 @@ const GestionEventos = () => {
                     <td style={{ padding: '10px' }}>{sesion.sala}</td>
                     <td style={{ padding: '10px' }}>{sesion.cupo}</td>
                     <td style={{ padding: '10px' }}>
-                      <button onClick={() => window.confirm('¿Eliminar sesión?')} style={{ padding: '4px 8px', backgroundColor: '#ff4d4d', color: 'white', border: 'none', borderRadius: '3px', cursor: 'pointer' }}>Quitar</button>
+                      <button onClick={() => confirmarEliminarSesion(sesion)} style={{ padding: '4px 8px', backgroundColor: '#ff4d4d', color: 'white', border: 'none', borderRadius: '3px', cursor: 'pointer' }}>Quitar</button>
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
 
+          </div>
+        </div>
+      )}
+
+      {/* MODAL DE MENSAJE SIMPLE */}
+      {mensaje && (
+        <div style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', backgroundColor: 'rgba(0, 0, 0, 0.5)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1100 }}>
+          <div style={{ backgroundColor: 'var(--frosted-white)', padding: '20px 30px', borderRadius: '8px', boxShadow: '0 4px 15px rgba(0,0,0,0.2)', textAlign: 'center', minWidth: '300px' }}>
+            <h3 style={{ color: 'var(--frosted-blue)', margin: '0 0 15px 0' }}>Exito</h3>
+            <p style={{ color: 'var(--text-dark)', margin: '0 0 20px 0' }}>{mensaje}</p>
+            <button onClick={() => setMensaje(null)} style={{ padding: '8px 20px', backgroundColor: 'var(--frosted-blue)', color: 'white', border: 'none', borderRadius: '5px', cursor: 'pointer', fontWeight: 'bold' }}>Entendido</button>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL DE CONFIRMACION PARA ELIMINAR SESION */}
+      {modalEliminarSesion && (
+        <div style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', backgroundColor: 'rgba(0, 0, 0, 0.5)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1100 }}>
+          <div style={{ backgroundColor: 'var(--frosted-white)', padding: '30px', borderRadius: '8px', width: '400px', boxShadow: '0 4px 15px rgba(0,0,0,0.2)', textAlign: 'center' }}>
+            <h3 style={{ color: '#E36A6A', marginBottom: '15px' }}>Eliminar Sesión</h3>
+            <p style={{ color: '#333', marginBottom: '25px' }}>
+              ¿Estás seguro de que deseas eliminar la sesión <strong>{sesionEliminar?.titulo}</strong>?
+            </p>
+            <div style={{ display: 'flex', justifyContent: 'center', gap: '10px' }}>
+              <button onClick={() => { setModalEliminarSesion(false); setSesionEliminar(null); }} style={{ padding: '10px 20px', backgroundColor: 'var(--frosted-gray)', color: 'white', border: 'none', borderRadius: '5px', cursor: 'pointer', fontWeight: 'bold' }}>
+                Cancelar
+              </button>
+              <button onClick={eliminarSesion} style={{ padding: '10px 20px', backgroundColor: '#E36A6A', color: 'white', border: 'none', borderRadius: '5px', cursor: 'pointer', fontWeight: 'bold' }}>
+                Eliminar
+              </button>
+            </div>
           </div>
         </div>
       )}
