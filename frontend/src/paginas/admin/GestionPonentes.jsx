@@ -13,25 +13,18 @@ const GestionPonentes = () => {
   const [ponentes, setPonentes] = useState([]);
   const [cargando, setCargando] = useState(false);
 
-  /*const ponentes = [
-    { id: 1, nombre: 'Dra. Elena Gómez', correo: 'elena.gomez@tech.com', especialidad: 'Ciberseguridad', institucion: 'Tech Security Corp', biografia: 'Experta en seguridad en la nube con 10 años de experiencia.', redes: 'linkedin.com/in/elenagomez', estado: 'Confirmado' },
-    { id: 2, nombre: 'Ing. Marcos Ruiz', correo: 'marcos.r@dev.com', especialidad: 'Inteligencia Artificial', institucion: 'Investigación Independiente', biografia: 'Investigador principal en algoritmos de machine learning.', redes: 'github.com/marcosruiz', estado: 'Pendiente' }
-  ];*/
+  const token = localStorage.getItem("token");
 
-  // GET para cargar ponentes desde el backend
   const cargarPonentes = async () => {
     setCargando(true);
-    const token = localStorage.getItem("token");
     try {
       const respuesta = await fetch("http://localhost:3001/api/ponentes", {
-        method: "GET",
-        headers: {
-          "Authorization": `Bearer ${token}`
-        }
+        headers: { "Authorization": `Bearer ${token}` }
       });
       if (respuesta.ok) {
         const data = await respuesta.json();
-        setPonentes(data || []); 
+        const array = data.results ? data.results : (Array.isArray(data) ? data : []);
+        setPonentes(array);
       } else {
         console.error("Error al cargar ponentes");
       }
@@ -62,17 +55,15 @@ const GestionPonentes = () => {
     setModalAbierto(false);
   };
 
-  // Create y Update de ponente
   const guardarPonente = async (e) => {
     e.preventDefault();
     const formulario = e.target;
     const formData = new FormData(formulario);
-    const token = localStorage.getItem("token");
 
-  const payload = {
+    const payload = {
       nombre_completo: formData.get("nombre_completo"),
       correo_electronico: formData.get("correo_electronico"),
-      fotografia_url: "https://avatar.iran.liara.run/public", // Placeholder
+      fotografia_url: "https://avatar.iran.liara.run/public",
       biografia: formData.get("biografia"),
       area_especializacion: formData.get("area_especializacion"),
       organizacion: formData.get("organizacion") || "",
@@ -86,11 +77,8 @@ const GestionPonentes = () => {
 
     try {
       const respuesta = await fetch(url, {
-        method: method,
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${token}`
-        },
+        method,
+        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
         body: JSON.stringify(payload)
       });
 
@@ -107,21 +95,50 @@ const GestionPonentes = () => {
     }
   };
 
+  const toggleActivo = async (ponente) => {
+    const nuevoEstado = !ponente.activo;
+    const payload = {
+      nombre_completo: ponente.nombre_completo,
+      correo_electronico: ponente.correo_electronico,
+      fotografia_url: ponente.fotografia_url || "https://avatar.iran.liara.run/public",
+      biografia: ponente.biografia || "",
+      area_especializacion: ponente.area_especializacion || "",
+      organizacion: ponente.organizacion || "",
+      redes_sociales: ponente.redes_sociales || "",
+      activo: nuevoEstado
+    };
+
+    try {
+      const respuesta = await fetch(`http://localhost:3001/api/ponentes?id=${ponente.id_ponente}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
+        body: JSON.stringify(payload)
+      });
+
+      if (respuesta.ok) {
+        setMensaje(`Ponente ${nuevoEstado ? "activado" : "desactivado"} exitosamente`);
+        cargarPonentes();
+      } else {
+        const textoError = await respuesta.text();
+        alert("No se pudo cambiar el estado: " + textoError);
+      }
+    } catch (err) {
+      console.error("Error de conexión:", err);
+    }
+  };
+
   const confirmarEliminar = (ponente) => {
     setPonenteEliminar(ponente);
     setModalEliminar(true);
   };
 
   const eliminarPonente = async () => {
-    const token = localStorage.getItem("token");
     if (!ponenteEliminar || !ponenteEliminar.id_ponente) return;
 
     try {
       const respuesta = await fetch(`http://localhost:3001/api/ponentes?id=${ponenteEliminar.id_ponente}`, {
         method: "DELETE",
-        headers: {
-          "Authorization": `Bearer ${token}`
-        }
+        headers: { "Authorization": `Bearer ${token}` }
       });
 
       if (respuesta.ok) {
@@ -180,17 +197,34 @@ const GestionPonentes = () => {
                     <td style={{ padding: '12px' }}>{ponente.area_especializacion}</td>
                     <td style={{ padding: '12px' }}>{ponente.correo_electronico}</td>
                     <td style={{ padding: '12px' }}>
-                        <span style={{ 
-                            backgroundColor: ponente.activo ? '#d4edda' : '#f8d7da', 
-                            color: ponente.activo ? '#155724' : '#721c24', 
-                            padding: '4px 8px', borderRadius: '4px', fontSize: '12px', fontWeight: 'bold' 
-                        }}>
-                            {ponente.activo ? 'Activo' : 'Inactivo'}
-                        </span>
+                      <span style={{ 
+                        backgroundColor: ponente.activo ? '#d4edda' : '#f8d7da', 
+                        color: ponente.activo ? '#155724' : '#721c24', 
+                        padding: '4px 8px', borderRadius: '4px', fontSize: '12px', fontWeight: 'bold' 
+                      }}>
+                        {ponente.activo ? 'Activo' : 'Inactivo'}
+                      </span>
                     </td>
                     <td style={{ padding: '12px', whiteSpace: 'nowrap' }}>
-                      <button onClick={() => abrirModal(ponente)} style={{ marginRight: '10px', padding: '5px 10px', cursor: 'pointer', backgroundColor: 'var(--frosted-gray)', border: 'none', color: 'white', borderRadius: '3px' }}>Editar</button>
-                      <button onClick={() => confirmarEliminar(ponente)} style={{ padding: '5px 10px', cursor: 'pointer', backgroundColor: '#E36A6A', border: 'none', color: 'white', borderRadius: '3px' }}>Eliminar</button>
+                      <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                        <button
+                          onClick={() => toggleActivo(ponente)}
+                          style={{
+                            padding: '5px 10px',
+                            cursor: 'pointer',
+                            backgroundColor: ponente.activo ? '#f8d7da' : '#d4edda',
+                            border: 'none',
+                            color: ponente.activo ? '#721c24' : '#155724',
+                            borderRadius: '3px',
+                            fontWeight: 'bold',
+                            whiteSpace: 'nowrap'
+                          }}
+                        >
+                          {ponente.activo ? 'Desactivar' : 'Activar'}
+                        </button>
+                        <button onClick={() => abrirModal(ponente)} style={{ padding: '5px 10px', cursor: 'pointer', backgroundColor: 'var(--frosted-gray)', border: 'none', color: 'white', borderRadius: '3px' }}>Editar</button>
+                        <button onClick={() => confirmarEliminar(ponente)} style={{ padding: '5px 10px', cursor: 'pointer', backgroundColor: '#E36A6A', border: 'none', color: 'white', borderRadius: '3px' }}>Eliminar</button>
+                      </div>
                     </td>
                   </tr>
                 ))
