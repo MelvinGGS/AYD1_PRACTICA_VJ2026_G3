@@ -2,22 +2,174 @@ import { useState } from "react";
 import UsuarioLayout from "../../../componentes/UsuarioLayout";
 import "../../../estilos/MiPerfil.css";
 import { useNavigate } from "react-router-dom";
+import { useEffect } from "react";
+import Swal from "sweetalert2";
 
 function MiPerfil() {
     const [usuario, setUsuario] = useState({
-        id: 1,
-        nombre: "María Fernanda Morales",
-        correo: "mafer@ejemplo.com",
-        telefono: "22224444",
-        organizacion: "Universidad de San Carlos de Guatemala",
-        cargo: "Estudiante",
-        pais: "Guatemala",
+        id: "",
+        nombre: "",
+        correo: "",
+        telefono: "",
+        organizacion: "",
+        cargo: "",
+        pais: "",
         fotoPerfil: "https://cdn-icons-png.magnific.com/256/702/702003.png?semt=ais_white_label",
-        fechaRegistro: "2026-01-15"
+        fechaRegistro: ""
     });
+
+    const [cargando, setCargando] = useState(true);
 
     const navigate = useNavigate();
     const [modoEdicion, setModoEdicion] = useState(false);
+
+    useEffect(() => {
+        fetch("http://localhost:3001/api/usuarios/me", {
+            headers: {
+                "Authorization": `Bearer ${localStorage.getItem("token")}`
+            }
+        })
+        .then(res => res.json())
+        .then(data => {
+            const perfil = {
+                id: data.id_usuario,
+                nombre: data.nombre_completo,
+                correo: data.correo_electronico,
+                telefono: data.telefono || "",
+                organizacion: data.organizacion || "",
+                cargo: data.cargo || "",
+                pais: data.pais_residencia || "",
+                fotoPerfil: data.fotografia_url || "https://cdn-icons-png.magnific.com/256/702/702003.png?semt=ais_white_label",
+                fechaRegistro: data.fecha_creacion
+            };
+            setUsuario(perfil);
+            setDatosEdicion(perfil);
+            setFotoPrevisualizacion(perfil.fotoPerfil);
+            setCargando(false);
+        })
+        .catch(err => {
+            console.error(err);
+            setCargando(false);
+        });
+        cargarTarjetas();
+    }, []);
+
+    // tarjetas
+    const [tarjetas, setTarjetas] = useState([]);
+    const [mostrarAgregarTarjeta, setMostrarAgregarTarjeta] = useState(false);
+    const [nuevaTarjeta, setNuevaTarjeta] = useState({
+        numero_tarjeta: "",
+        tipo_tarjeta: "credito",
+        nombre_titular: "",
+        fecha_expiracion: ""
+    });
+    const [errorTarjeta, setErrorTarjeta] = useState("");
+
+    const cargarTarjetas = () => {
+        fetch("http://localhost:3001/api/tarjetas", {
+            headers: {
+                "Authorization": `Bearer ${localStorage.getItem("token")}`
+            }
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (Array.isArray(data)) {
+                setTarjetas(data);
+            }
+        })
+        .catch(console.error);
+    };
+
+    const handleAgregarTarjeta = (e) => {
+        e.preventDefault();
+        setErrorTarjeta("");
+
+        if (!nuevaTarjeta.numero_tarjeta || !nuevaTarjeta.nombre_titular || !nuevaTarjeta.fecha_expiracion) {
+            setErrorTarjeta("Todos los campos son obligatorios.");
+            return;
+        }
+
+        fetch("http://localhost:3001/api/tarjetas", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "Authorization": `Bearer ${localStorage.getItem("token")}`
+            },
+            body: JSON.stringify(nuevaTarjeta)
+        })
+        .then(async res => {
+            if (!res.ok) {
+                const text = await res.text();
+                throw new Error(text || "Error al agregar la tarjeta");
+            }
+            return res.json();
+        })
+        .then(() => {
+            cargarTarjetas();
+            setMostrarAgregarTarjeta(false);
+            setNuevaTarjeta({
+                numero_tarjeta: "",
+                tipo_tarjeta: "credito",
+                nombre_titular: "",
+                fecha_expiracion: ""
+            });
+            Swal.fire({
+                title: '¡Registrada!',
+                text: 'Tarjeta registrada con éxito.',
+                icon: 'success',
+                confirmButtonColor: 'var(--color-primario, #3085d6)'
+            });
+        })
+        .catch(err => {
+            setErrorTarjeta(err.message);
+        });
+    };
+
+    const handleEliminarTarjeta = (id) => {
+        Swal.fire({
+            title: '¿Estás seguro?',
+            text: '¿Deseas eliminar esta tarjeta de pago?',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: 'var(--color-primario, #3085d6)',
+            cancelButtonColor: '#d33',
+            confirmButtonText: 'Sí, eliminar',
+            cancelButtonText: 'Cancelar'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                fetch(`http://localhost:3001/api/tarjetas?id=${id}`, {
+                    method: "DELETE",
+                    headers: {
+                        "Authorization": `Bearer ${localStorage.getItem("token")}`
+                    }
+                })
+                .then(async res => {
+                    if (!res.ok) {
+                        const text = await res.text();
+                        throw new Error(text || "Error al eliminar la tarjeta");
+                    }
+                    return res.json();
+                })
+                .then(() => {
+                    cargarTarjetas();
+                    Swal.fire({
+                        title: '¡Eliminada!',
+                        text: 'Tarjeta eliminada con éxito.',
+                        icon: 'success',
+                        confirmButtonColor: 'var(--color-primario, #3085d6)'
+                    });
+                })
+                .catch(err => {
+                    Swal.fire({
+                        title: 'Error',
+                        text: err.message,
+                        icon: 'error',
+                        confirmButtonColor: 'var(--color-primario, #3085d6)'
+                    });
+                });
+            }
+        });
+    };
     
     // para controlar la visualización de los modales
     const [mostrarCambiarContrasena, setMostrarCambiarContrasena] = useState(false);
@@ -80,9 +232,41 @@ function MiPerfil() {
             return; 
         }
 
-        setUsuario(datosEdicion);
-        setModoEdicion(false);
-        console.log("Datos a enviar al backend:", datosEdicion);
+        const token = localStorage.getItem("token");
+        fetch("http://localhost:3001/api/usuarios/me", {
+            method: "PUT",
+            headers: {
+                "Content-Type": "application/json",
+                "Authorization": `Bearer ${token}`
+            },
+            body: JSON.stringify(datosEdicion)
+        })
+        .then(async (res) => {
+            if (!res.ok) {
+                const text = await res.text();
+                throw new Error(text || "Error al actualizar perfil");
+            }
+            return res.json();
+        })
+        .then(() => {
+            setUsuario(datosEdicion);
+            setModoEdicion(false);
+            Swal.fire({
+                title: '¡Actualizado!',
+                text: 'Perfil actualizado exitosamente.',
+                icon: 'success',
+                confirmButtonColor: 'var(--color-primario, #3085d6)'
+            });
+        })
+        .catch(err => {
+            console.error("Error:", err.message);
+            Swal.fire({
+                title: 'Error',
+                text: 'Hubo un error al actualizar el perfil: ' + err.message,
+                icon: 'error',
+                confirmButtonColor: 'var(--color-primario, #3085d6)'
+            });
+        });
     };
 
     const handleCancelarDatos = () => {
@@ -105,15 +289,70 @@ function MiPerfil() {
         reader.readAsDataURL(file);
     };
 
-    const guardarNuevaFotoDesdeModal = () => {
+    const guardarNuevaFotoDesdeModal = async () => {
         if (!fotoModalTemp) return;
 
-        setFotoPrevisualizacion(fotoModalTemp.result);
-        setDatosEdicion({ ...datosEdicion, fotoPerfil: fotoModalTemp.result });
-        
-        console.log("Nueva foto de perfil guardada");
-        setMostrarCambiarFoto(false);
-        setFotoModalTemp(null);
+        try {
+            const formData = new FormData();
+            formData.append("file", fotoModalTemp.file);
+
+            const res = await fetch("http://localhost:3001/api/upload", {
+                method: "POST",
+                body: formData
+            });
+
+            if (!res.ok) {
+                const text = await res.text();
+                throw new Error(text || "Error al subir la imagen.");
+            }
+
+            const data = await res.json();
+            const urlSubida = data.url;
+
+            setFotoPrevisualizacion(urlSubida);
+            setDatosEdicion(prev => ({ ...prev, fotoPerfil: urlSubida }));
+            setUsuario(prev => ({ ...prev, fotoPerfil: urlSubida }));
+
+            // Guardar inmediatamente en el backend
+            const token = localStorage.getItem("token");
+            const updateRes = await fetch("http://localhost:3001/api/usuarios/me", {
+                method: "PUT",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": `Bearer ${token}`
+                },
+                body: JSON.stringify({
+                    nombre: datosEdicion.nombre,
+                    telefono: datosEdicion.telefono,
+                    organizacion: datosEdicion.organizacion,
+                    cargo: datosEdicion.cargo,
+                    pais: datosEdicion.pais,
+                    fotoPerfil: urlSubida
+                })
+            });
+
+            if (!updateRes.ok) {
+                const text = await updateRes.text();
+                throw new Error(text || "Error al actualizar perfil");
+            }
+
+            Swal.fire({
+                title: '¡Actualizada!',
+                text: 'Fotografía de perfil actualizada con éxito.',
+                icon: 'success',
+                confirmButtonColor: 'var(--color-primario, #3085d6)'
+            });
+
+            setMostrarCambiarFoto(false);
+            setFotoModalTemp(null);
+        } catch (err) {
+            Swal.fire({
+                title: 'Error',
+                text: err.message,
+                icon: 'error',
+                confirmButtonColor: 'var(--color-primario, #3085d6)'
+            });
+        }
     };
 
     const cancelarNuevaFotoDesdeModal = () => {
@@ -143,9 +382,45 @@ function MiPerfil() {
             return; // Ddetectar error
         }
 
-        console.log("Contraseña actualizada con éxito");
-        setMostrarCambiarContrasena(false);
-        setPasswords({ actual: '', nueva: '', confirmar: '' }); // limpiar
+        const token = localStorage.getItem("token");
+        fetch("http://localhost:3001/api/usuarios/me/password", {
+            method: "PUT",
+            headers: {
+                "Content-Type": "application/json",
+                "Authorization": `Bearer ${token}`
+            },
+            body: JSON.stringify({
+                actual: passwords.actual,
+                nueva: passwords.nueva,
+                confirmar: passwords.confirmar
+            })
+        })
+        .then(async (res) => {
+            if (!res.ok) {
+                const text = await res.text();
+                throw new Error(text || "Error al actualizar contraseña");
+            }
+            return res.json();
+        })
+        .then(() => {
+            Swal.fire({
+                title: '¡Contraseña Actualizada!',
+                text: 'Contraseña actualizada con éxito.',
+                icon: 'success',
+                confirmButtonColor: 'var(--color-primario, #3085d6)'
+            });
+            setMostrarCambiarContrasena(false);
+            setPasswords({ actual: '', nueva: '', confirmar: '' }); // limpiar
+        })
+        .catch(err => {
+            console.error("Error:", err.message);
+            Swal.fire({
+                title: 'Error',
+                text: 'Hubo un error al actualizar la contraseña: ' + err.message,
+                icon: 'error',
+                confirmButtonColor: 'var(--color-primario, #3085d6)'
+            });
+        });
     };
 
     const cancelarNuevaContrasena = () => {
@@ -156,6 +431,10 @@ function MiPerfil() {
 
     return (
         <UsuarioLayout titulo="Mi Perfil">
+            {cargando ? (
+                <div style={{ textAlign: "center", padding: "50px" }}>Cargando perfil...</div>
+            ) : (
+            <>
             <div className="mi-perfil-contenedor">
 
                 {/* foto de perfil y datos principales */}
@@ -326,6 +605,50 @@ function MiPerfil() {
                     </div>
                 </div>
 
+                {/* Tarjetas de Pago */}
+                <div className="perfil-seccion-adicional" style={{ marginTop: "24px" }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "15px" }}>
+                        <h3 style={{ margin: 0 }}>Tarjetas de Pago</h3>
+                        <button 
+                            className="btn btn-perfil-editar" 
+                            style={{ padding: "6px 12px", fontSize: "0.9rem" }}
+                            onClick={() => setMostrarAgregarTarjeta(true)}
+                        >
+                            + Agregar Tarjeta
+                        </button>
+                    </div>
+
+                    {tarjetas.length === 0 ? (
+                        <p style={{ color: "var(--color-secundario)", fontStyle: "italic" }}>No tienes tarjetas registradas.</p>
+                    ) : (
+                        <div className="perfil-grid-info" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))" }}>
+                            {tarjetas.map(t => (
+                                <div key={t.id_tarjeta} className="info-card" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "16px" }}>
+                                    <div>
+                                        <span className="info-etiqueta" style={{ textTransform: "capitalize" }}>
+                                            Tarjeta de {t.tipo_tarjeta}
+                                        </span>
+                                        <p className="info-valor" style={{ margin: "5px 0 0 0", fontSize: "1.1rem" }}>
+                                            **** **** **** {t.ultimos_4_digitos}
+                                        </p>
+                                        <small style={{ color: "var(--color-secundario)", display: "block", marginTop: "4px" }}>
+                                            Expira: {t.fecha_expiracion} | {t.nombre_titular}
+                                        </small>
+                                    </div>
+                                    <button 
+                                        type="button" 
+                                        className="btn btn-detalle-secundario"
+                                        style={{ color: "#dc3545", borderColor: "#dc3545", padding: "6px 10px", fontSize: "0.85rem" }}
+                                        onClick={() => handleEliminarTarjeta(t.id_tarjeta)}
+                                    >
+                                        Eliminar
+                                    </button>
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                </div>
+
                 {/* acciones */}
                 <div className="perfil-seccion-acciones">
                     <h3>Acciones de Cuenta</h3>
@@ -474,6 +797,93 @@ function MiPerfil() {
                 </div>
             )}
 
+            {/* Modal Agregar Tarjeta */}
+            {mostrarAgregarTarjeta && (
+                <div className="modal-flotante-fondo">
+                    <div className="modal-flotante-card shadow">
+                        <h4>Registrar Nueva Tarjeta</h4>
+                        <p className="text-muted">
+                            Ingresa los datos de tu tarjeta de crédito o débito de forma segura.
+                        </p>
+
+                        {errorTarjeta && (
+                            <div style={{ backgroundColor: "#f8d7da", color: "#721c24", padding: "10px", borderRadius: "4px", marginBottom: "15px", fontSize: "0.9rem" }}>
+                                {errorTarjeta}
+                            </div>
+                        )}
+
+                        <form onSubmit={handleAgregarTarjeta}>
+                            <div className="mb-3">
+                                <label className="form-label">Número de Tarjeta</label>
+                                <input
+                                    type="text"
+                                    maxLength="19"
+                                    placeholder="1234 5678 1234 5678"
+                                    className="form-control"
+                                    value={nuevaTarjeta.numero_tarjeta}
+                                    onChange={e => setNuevaTarjeta({ ...nuevaTarjeta, numero_tarjeta: e.target.value })}
+                                    required
+                                />
+                            </div>
+
+                            <div className="mb-3">
+                                <label className="form-label">Tipo de Tarjeta</label>
+                                <select
+                                    className="form-control"
+                                    value={nuevaTarjeta.tipo_tarjeta}
+                                    onChange={e => setNuevaTarjeta({ ...nuevaTarjeta, tipo_tarjeta: e.target.value })}
+                                >
+                                    <option value="credito">Crédito</option>
+                                    <option value="debito">Débito</option>
+                                </select>
+                            </div>
+
+                            <div className="mb-3">
+                                <label className="form-label">Nombre del Titular (como aparece en la tarjeta)</label>
+                                <input
+                                    type="text"
+                                    placeholder="Nombre Apellido"
+                                    className="form-control"
+                                    value={nuevaTarjeta.nombre_titular}
+                                    onChange={e => setNuevaTarjeta({ ...nuevaTarjeta, nombre_titular: e.target.value })}
+                                    required
+                                />
+                            </div>
+
+                            <div className="mb-3">
+                                <label className="form-label">Fecha de Expiración</label>
+                                <input
+                                    type="text"
+                                    placeholder="MM/YYYY"
+                                    maxLength="7"
+                                    className="form-control"
+                                    value={nuevaTarjeta.fecha_expiracion}
+                                    onChange={e => setNuevaTarjeta({ ...nuevaTarjeta, fecha_expiracion: e.target.value })}
+                                    required
+                                />
+                            </div>
+
+                            <div className="modal-flotante-acciones">
+                                <button
+                                    type="button"
+                                    className="btn btn-detalle-secundario"
+                                    onClick={() => {
+                                        setMostrarAgregarTarjeta(false);
+                                        setErrorTarjeta("");
+                                    }}
+                                >
+                                    Cancelar
+                                </button>
+                                <button type="submit" className="btn btn-detalle-primario">
+                                    Registrar
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            )}
+            </>
+            )}
         </UsuarioLayout>
     );
 }
