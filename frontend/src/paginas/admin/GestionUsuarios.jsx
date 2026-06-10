@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import AdminLayout from '../../componentes/AdminLayout.jsx';
+import Swal from 'sweetalert2';
 
 const GestionUsuarios = () => {
   const [modalAbierto, setModalAbierto] = useState(false);
@@ -28,8 +29,8 @@ const GestionUsuarios = () => {
       });
       if (respuesta.ok) {
         const data = await respuesta.json();
-        // Go devuelve null si la tabla está vacía, aseguramos que sea un array
-        setUsuarios(data || []); 
+        const array = (data && data?.results) ? data.results : (Array.isArray(data) ? data : []);     // Go devuelve null si la tabla está vacía, aseguramos que sea un array
+        setUsuarios(array || []); 
       } else {
         console.error("Error al cargar usuarios");
       }
@@ -130,7 +131,12 @@ const GestionUsuarios = () => {
     console.log("Usuario a eliminar:", usuarioEliminar);
 
     if (!usuarioEliminar || !usuarioEliminar.id_usuario) {
-      alert("Error en Frontend: El ID del usuario (id_usuario) está vacío o indefinido.");
+      Swal.fire({
+        icon: 'error',
+        title: 'Error en Frontend',
+        text: 'El ID del usuario (id_usuario) está vacío o indefinido.',
+        confirmButtonColor: 'var(--color-primario)'
+      });
       return;
     }
 
@@ -154,11 +160,21 @@ const GestionUsuarios = () => {
         // PASO 2: Leer exactamente por qué Go nos rebotó
         const textoError = await respuesta.text();
         console.error("Error del Backend:", textoError);
-        alert(`Fallo en el servidor (Status ${respuesta.status}): ${textoError}`);
+        Swal.fire({
+          icon: 'error',
+          title: 'Error de servidor',
+          text: `Fallo en el servidor (Status ${respuesta.status}): ${textoError}`,
+          confirmButtonColor: 'var(--color-primario)'
+        });
       }
     } catch (err) {
       console.error("Error de red o CORS:", err);
-      alert("Error de conexión con el servidor. Revisa la consola.");
+      Swal.fire({
+        icon: 'error',
+        title: 'Error de conexión',
+        text: 'Error de conexión con el servidor. Revisa la consola.',
+        confirmButtonColor: 'var(--color-primario)'
+      });
     }
   };
 
@@ -276,7 +292,9 @@ const GestionUsuarios = () => {
                   <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold' }}>Rol *</label>
                   <select name="rol" required defaultValue={usuarioEditando?.rol?.toLowerCase() || 'asistente'} style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid var(--frosted-gray)', boxSizing: 'border-box' }}>
                     <option value="asistente">Asistente</option>
-                    <option value="administrador">Administrador</option>
+                    {(usuarioEditando?.rol?.toLowerCase() === 'administrador') && (
+                      <option value="administrador">Administrador</option>
+                    )}
                   </select>
                 </div>
               </div>

@@ -1,37 +1,144 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import AdminLayout from '../../componentes/AdminLayout.jsx';
+import Swal from 'sweetalert2';
 
 const PagosReportes = () => {
   // Estado para controlar qué reporte se está viendo
   const [reporteActivo, setReporteActivo] = useState('ingresos');
   const [mensaje, setMensaje] = useState(null);
 
-  // MOCK DATA PARA LOS REPORTES
-  const ingresos = [
-    { id: 1, usuario: 'Juan Pérez', evento: 'Congreso Tech', tipoEntrada: 'VIP', metodo: 'Tarjeta', monto: 'Q. 250.00', tipo: 'Ingreso' },
-    { id: 2, usuario: 'Ana López', evento: 'Taller Cloud', tipoEntrada: 'General', metodo: 'Transferencia', monto: 'Q. 100.00', tipo: 'Ingreso' },
-    { id: 3, usuario: 'Carlos M.', evento: 'Congreso Tech', tipoEntrada: 'General', metodo: 'Tarjeta', monto: '- Q. 150.00', tipo: 'Reembolso' }
-  ];
+  const [ingresos, setIngresos] = useState([]);
+  const [cancelaciones, setCancelaciones] = useState([]);
+  const [cargando, setCargando] = useState(false);
 
-  const eventosRealizados = [
-    { id: 1, evento: 'Introducción a Go', fecha: '2026-05-10', estado: 'Finalizado', asistentes: 120 },
-    { id: 2, evento: 'Taller de React', fecha: '2026-05-20', estado: 'Finalizado', asistentes: 85 }
-  ];
+  useEffect(() => {
+    if (reporteActivo === 'ingresos') {
+      cargarIngresos();
+    } else if (reporteActivo === 'cancelaciones') {
+      cargarCancelaciones();
+    }
+  }, [reporteActivo]);
 
-  const ocupacion = [
-    { id: 1, evento: 'Taller Cloud', capacidad: 50, inscritos: 48, porcentaje: '96%' },
-    { id: 2, evento: 'Congreso Tech', capacidad: 500, inscritos: 410, porcentaje: '82%' }
-  ];
+  const cargarIngresos = async () => {
+    setCargando(true);
+    try {
+      const res = await fetch("http://localhost:3001/api/pagos", {
+        headers: { "Authorization": `Bearer ${localStorage.getItem("token")}` }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        // Mapeamos los datos de pago al formato que espera la tabla de ingresos
+        const formateados = (data || []).map(p => ({
+          id: p.id_pago,
+          usuario: p.usuario_nombre || `Ins. #${p.id_inscripcion}`,
+          evento: p.evento_nombre || "-",
+          tipoEntrada: p.tipo_entrada || "-",
+          metodo: p.metodo_pago,
+          monto: p.monto ? `Q. ${p.monto.toFixed(2)}` : "Q. 0.00",
+          tipo: p.estado === 'completado' || p.estado === 'confirmada' ? 'Ingreso' : p.estado
+        }));
+        setIngresos(formateados);
+      }
+    } catch (err) {
+      console.error(err);
+    }
+    setCargando(false);
+  };
 
-  const cancelaciones = [
-    { id: 1, usuario: 'Carlos M.', evento: 'Congreso Tech', fechaSol: '2026-06-01', estado: 'Aprobado', monto: 'Q. 150.00' },
-    { id: 2, usuario: 'Luis G.', evento: 'Taller Cloud', fechaSol: '2026-06-05', estado: 'En Revisión', monto: 'Q. 100.00' }
-  ];
+  const cargarCancelaciones = async () => {
+    setCargando(true);
+    try {
+      const res = await fetch("http://localhost:3001/api/reembolsos", {
+        headers: { "Authorization": `Bearer ${localStorage.getItem("token")}` }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        // Mapeamos al formato de la tabla
+        const formateados = (data || []).map(r => ({
+          id: r.id_solicitud,
+          usuario: r.usuario_nombre || `Ins. #${r.id_inscripcion}`,
+          evento: r.evento_nombre || "-",
+          fechaSol: new Date(r.fecha_solicitud).toLocaleDateString(),
+          monto: r.monto_reembolso ? `Q. ${r.monto_reembolso.toFixed(2)}` : "Q. 0.00",
+          estado: r.estado === 'pendiente' ? 'En Revisión' : (r.estado === 'aprobado' || r.estado === 'procesada' ? 'Aprobado' : r.estado)
+        }));
+        setCancelaciones(formateados);
+      }
+    } catch (err) {
+      console.error(err);
+    }
+    setCargando(false);
+  };
 
-  const logs = [
-    { id: 1, fecha: '2026-06-06 10:15', usuario: 'Admin', accion: 'Creó nuevo ponente: Dra. Elena', modulo: 'Ponentes' },
-    { id: 2, fecha: '2026-06-06 11:30', usuario: 'Admin', accion: 'Aprobó reembolso a Carlos M.', modulo: 'Pagos' }
-  ];
+  const aprobarReembolso = async (id) => {
+    try {
+      const res = await fetch("http://localhost:3001/api/reembolsos?id=" + id, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${localStorage.getItem("token")}`
+        },
+        body: JSON.stringify({ estado: "aprobada" })
+      });
+      if (res.ok) {
+        setMensaje("Reembolso aprobado correctamente. El correo se enviará en breve.");
+        cargarCancelaciones();
+      } else {
+        const text = await res.text();
+        Swal.fire({
+          icon: 'error',
+          title: 'Error al aprobar',
+          text: "Error al aprobar: " + text,
+          confirmButtonColor: 'var(--color-primario)'
+        });
+      }
+    } catch (err) {
+      Swal.fire({
+        icon: 'error',
+        title: 'Error',
+        text: "Error: " + err.message,
+        confirmButtonColor: 'var(--color-primario)'
+      });
+    }
+  };
+
+  const resolverPago = async (id, estado) => {
+    try {
+      const res = await fetch("http://localhost:3001/api/pagos?id=" + id, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${localStorage.getItem("token")}`
+        },
+        body: JSON.stringify({ estado })
+      });
+      if (res.ok) {
+        setMensaje(estado === "confirmado" ? "Pago aprobado correctamente." : "Pago rechazado correctamente.");
+        cargarIngresos();
+      } else {
+        const text = await res.text();
+        Swal.fire({
+          icon: 'error',
+          title: 'Error',
+          text: "Error al actualizar pago: " + text,
+          confirmButtonColor: 'var(--color-primario)'
+        });
+      }
+    } catch (err) {
+      Swal.fire({
+        icon: 'error',
+        title: 'Error',
+        text: "Error: " + err.message,
+        confirmButtonColor: 'var(--color-primario)'
+      });
+    }
+  };
+
+  const eventosRealizados = [];
+
+  const ocupacion = [];
+
+  const logs = [];
 
   const tabStyle = (isActive) => ({
     padding: '10px 15px',
@@ -111,6 +218,7 @@ const PagosReportes = () => {
               <tr style={{ backgroundColor: 'var(--frosted-light)', textAlign: 'left' }}>
                 <th style={thStyle}>Usuario</th><th style={thStyle}>Evento</th><th style={thStyle}>Tipo Entrada</th>
                 <th style={thStyle}>Método</th><th style={thStyle}>Monto</th><th style={thStyle}>Estado/Tipo</th>
+                <th style={thStyle}>Acciones</th>
               </tr>
             </thead>
             <tbody>
@@ -123,6 +231,14 @@ const PagosReportes = () => {
                     <span style={{ backgroundColor: row.tipo === 'Ingreso' ? '#d4edda' : '#f8d7da', color: row.tipo === 'Ingreso' ? '#155724' : '#721c24', padding: '4px 8px', borderRadius: '4px', fontSize: '12px', fontWeight: 'bold' }}>
                       {row.tipo}
                     </span>
+                  </td>
+                  <td style={tdStyle}>
+                    {row.tipo === 'pendiente' && row.metodo === 'transferencia' && (
+                      <div style={{ display: 'flex', gap: '5px' }}>
+                        <button onClick={() => resolverPago(row.id, "confirmado")} style={{ padding: '5px 10px', cursor: 'pointer', backgroundColor: '#28a745', border: 'none', color: 'white', borderRadius: '3px', fontSize: '12px', fontWeight: 'bold' }}>Aprobar</button>
+                        <button onClick={() => resolverPago(row.id, "rechazado")} style={{ padding: '5px 10px', cursor: 'pointer', backgroundColor: '#dc3545', border: 'none', color: 'white', borderRadius: '3px', fontSize: '12px', fontWeight: 'bold' }}>Rechazar</button>
+                      </div>
+                    )}
                   </td>
                 </tr>
               ))}
@@ -201,7 +317,7 @@ const PagosReportes = () => {
                   <td style={tdStyle}>
                     {/* Botón para que el admin apruebe el reembolso y envíe el PDF */}
                     {row.estado === 'En Revisión' && (
-                        <button onClick={() => setMensaje('Generando PDF de comprobante y enviando por correo...')} style={{ padding: '5px 10px', cursor: 'pointer', backgroundColor: 'var(--frosted-blue)', border: 'none', color: 'white', borderRadius: '3px' }}>Aprobar y Enviar PDF</button>
+                        <button onClick={() => aprobarReembolso(row.id)} style={{ padding: '5px 10px', cursor: 'pointer', backgroundColor: 'var(--frosted-blue)', border: 'none', color: 'white', borderRadius: '3px' }}>Aprobar y Enviar PDF</button>
                     )}
                   </td>
                 </tr>

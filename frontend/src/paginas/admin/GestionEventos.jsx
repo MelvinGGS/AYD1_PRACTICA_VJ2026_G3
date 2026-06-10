@@ -1,11 +1,22 @@
 import React, { useState, useEffect } from 'react';
 import AdminLayout from '../../componentes/AdminLayout.jsx';
+import Swal from 'sweetalert2';
 
 const GestionEventos = () => {
   const [modalAbierto, setModalAbierto] = useState(false);
   const [eventoEditando, setEventoEditando] = useState(null);
   const [busqueda, setBusqueda] = useState("");
   const [mensaje, setMensaje] = useState(null);
+
+  const defaultTarifas = {
+    early_bird: { precio: 150, disp: "" },
+    general: { precio: 250, disp: "" },
+    estudiante: { precio: 100, disp: "" },
+    sesion: { precio: 50, disp: "" },
+    vip: { precio: 500, disp: 10 }
+  };
+  const [esGratuito, setEsGratuito] = useState(true);
+  const [tarifas, setTarifas] = useState(defaultTarifas);
 
   // Modal de confirmacion para eliminar 
   const [modalEliminar, setModalEliminar] = useState(false);
@@ -22,6 +33,10 @@ const GestionEventos = () => {
   const [eventos, setEventos] = useState([]);
   const [sesionesTotales, setSesionesTotales] = useState([]);
   const [ponentes, setPonentes] = useState([]);
+  const [usuarios, setUsuarios] = useState([]);
+
+  const [modalInvitacionAbierto, setModalInvitacionAbierto] = useState(false);
+  const [eventoAInvitar, setEventoAInvitar] = useState(null);
 
   const token = localStorage.getItem("token");
 
@@ -36,16 +51,70 @@ const GestionEventos = () => {
       
       if (respuesta.ok) {
         const data = await respuesta.json();
-        console.log("🛠️ DEBUG - Eventos recibidos del backend:", data); // Revisa la consola (F12)
-        const arrayEventos = data.results ? data.results : (Array.isArray(data) ? data : []);
+        console.log("DEBUG - Eventos recibidos del backend:", data); // Revisa la consola (F12)
+        const arrayEventos = (data && data.results) ? data.results : (Array.isArray(data) ? data : []);
         setEventos(arrayEventos);
       } else {
         const errorTxt = await respuesta.text();
         console.error("❌ Error del backend al traer eventos:", errorTxt);
-        alert("Fallo en el servidor: " + errorTxt);
+        Swal.fire({
+          icon: 'error',
+          title: 'Error de servidor',
+          text: "Fallo en el servidor: " + errorTxt,
+          confirmButtonColor: 'var(--color-primario)'
+        });
       }
-    } catch (err) { 
-      console.error("❌ Error de red:", err); 
+    } catch (err) {
+      Swal.fire({
+        icon: 'error',
+        title: 'Error de red',
+        text: "Error de red al cargar eventos.",
+        confirmButtonColor: 'var(--color-primario)'
+      });
+    }
+  };
+
+  const abrirModalInvitacion = (evento) => {
+    setEventoAInvitar(evento);
+    setModalInvitacionAbierto(true);
+  };
+
+  const enviarInvitacion = async (idUsuario) => {
+    try {
+      const respuesta = await fetch("http://localhost:3001/api/eventos/invitaciones", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          id_evento: eventoAInvitar.id_evento || eventoAInvitar.ID,
+          id_usuario: idUsuario
+        })
+      });
+      if (respuesta.ok) {
+        Swal.fire({
+          icon: 'success',
+          title: 'Invitación enviada',
+          text: "Invitación enviada por correo con éxito.",
+          confirmButtonColor: 'var(--color-primario)'
+        });
+      } else {
+        Swal.fire({
+          icon: 'error',
+          title: 'Error',
+          text: "Error al enviar invitación.",
+          confirmButtonColor: 'var(--color-primario)'
+        });
+      }
+    } catch (error) {
+      console.error(error);
+      Swal.fire({
+        icon: 'error',
+        title: 'Error de red',
+        text: "Error de red al enviar la invitación.",
+        confirmButtonColor: 'var(--color-primario)'
+      });
     }
   };
 
@@ -56,8 +125,21 @@ const GestionEventos = () => {
       });
       if (respuesta.ok) {
         const data = await respuesta.json();
-        const arrayPonentes = data.results ? data.results : (Array.isArray(data) ? data : []);
+        const arrayPonentes = (data && data.results) ? data.results : (Array.isArray(data) ? data : []);
         setPonentes(arrayPonentes);
+      }
+    } catch (err) { console.error(err); }
+  };
+
+  const cargarUsuarios = async () => {
+    try {
+      const respuesta = await fetch("http://localhost:3001/api/usuarios", {
+        headers: { "Authorization": `Bearer ${token}` }
+      });
+      if (respuesta.ok) {
+        const data = await respuesta.json();
+        const arrayUsr = (data && data.results) ? data.results : (Array.isArray(data) ? data : []);
+        setUsuarios(arrayUsr.filter(u => u.rol !== "administrador"));
       }
     } catch (err) { console.error(err); }
   };
@@ -69,7 +151,7 @@ const GestionEventos = () => {
       });
       if (respuesta.ok) {
         const data = await respuesta.json();
-        const arraySesiones = data.results ? data.results : (Array.isArray(data) ? data : []);
+        const arraySesiones = (data && data.results) ? data.results : (Array.isArray(data) ? data : []);
         setSesionesTotales(arraySesiones);
       }
     } catch (err) { console.error(err); }
@@ -78,6 +160,7 @@ const GestionEventos = () => {
   useEffect(() => {
     cargarEventos();
     cargarPonentes();
+    cargarUsuarios();
   }, []);
   
   // Logica blindada para el buscador (Evita fallos si Go manda Mayúsculas)
@@ -88,6 +171,24 @@ const GestionEventos = () => {
 
   const abrirModal = (evento = null) => {
     setEventoEditando(evento);
+    if (evento) {
+        setEsGratuito(evento.es_gratuito === undefined ? true : evento.es_gratuito);
+        if (evento.tarifas && evento.tarifas.length > 0) {
+            const tMap = { ...defaultTarifas };
+            evento.tarifas.forEach(t => {
+                if (tMap[t.id]) {
+                    tMap[t.id].precio = t.precio;
+                    tMap[t.id].disp = t.disponibilidad_maxima !== null && t.disponibilidad_maxima !== undefined ? t.disponibilidad_maxima : "";
+                }
+            });
+            setTarifas(tMap);
+        } else {
+            setTarifas(defaultTarifas);
+        }
+    } else {
+        setEsGratuito(true);
+        setTarifas(defaultTarifas);
+    }
     setModalAbierto(true);
   };
   
@@ -99,26 +200,59 @@ const GestionEventos = () => {
   const guardarEvento = async (e) => {
     e.preventDefault();
     const formData = new FormData(e.target);
-    const payload = {
-      nombre: formData.get("nombre"),
-      descripcion: formData.get("descripcion"),
-      fecha_inicio: formData.get("fecha_inicio").split("T")[0],
-      fecha_fin: formData.get("fecha_fin").split("T")[0],
-      modalidad: formData.get("modalidad"),
-      lugar: formData.get("lugar_enlace") || "",
-      enlace: formData.get("lugar_enlace") || "",
-      categoria: formData.get("categoria"),
-      imagen_banner_url: "https://ejemplo.com/banner_default.jpg",
-      capacidad: parseInt(formData.get("capacidad") || "0", 10),
-      estado: formData.get("estado"),
-      tipo_inscripcion: formData.get("tipo_inscripcion"),
-      es_gratuito: true
-    };
-    
-    const url = eventoEditando ? `http://localhost:3001/api/eventos?id=${eventoEditando.id_evento || eventoEditando.ID}` : "http://localhost:3001/api/eventos";
-    const method = eventoEditando ? "PUT" : "POST";
-    
+    const fileInput = e.target.querySelector('input[type="file"]');
+    const file = fileInput && fileInput.files ? fileInput.files[0] : null;
+
+    let bannerUrl = "http://localhost:3001/uploads/default-banner.png";
+    if (eventoEditando) {
+      bannerUrl = eventoEditando.imagen_banner_url || eventoEditando.ImagenBannerURL || bannerUrl;
+    }
+
     try {
+      if (file) {
+        const uploadData = new FormData();
+        uploadData.append("file", file);
+
+        const uploadRes = await fetch("http://localhost:3001/api/upload", {
+          method: "POST",
+          body: uploadData
+        });
+
+        if (!uploadRes.ok) {
+          const errMsg = await uploadRes.text();
+          throw new Error(errMsg || "Error al subir el banner del evento.");
+        }
+
+        const uploadJson = await uploadRes.json();
+        bannerUrl = uploadJson.url;
+      }
+
+      const payload = {
+        nombre: formData.get("nombre"),
+        descripcion: formData.get("descripcion"),
+        fecha_inicio: formData.get("fecha_inicio").split("T")[0],
+        fecha_fin: formData.get("fecha_fin").split("T")[0],
+        modalidad: formData.get("modalidad"),
+        lugar: formData.get("lugar_enlace") || "",
+        enlace: formData.get("lugar_enlace") || "",
+        categoria: formData.get("categoria"),
+        imagen_banner_url: bannerUrl,
+        capacidad: parseInt(formData.get("capacidad") || "0", 10),
+        estado: formData.get("estado"),
+        tipo_inscripcion: formData.get("tipo_inscripcion"),
+        es_gratuito: esGratuito,
+        tarifas: !esGratuito ? [
+          { id: "early_bird", precio: parseFloat(tarifas.early_bird.precio), disponibilidad_maxima: tarifas.early_bird.disp ? parseInt(tarifas.early_bird.disp) : null },
+          { id: "general", precio: parseFloat(tarifas.general.precio), disponibilidad_maxima: tarifas.general.disp ? parseInt(tarifas.general.disp) : null },
+          { id: "estudiante", precio: parseFloat(tarifas.estudiante.precio), disponibilidad_maxima: tarifas.estudiante.disp ? parseInt(tarifas.estudiante.disp) : null },
+          { id: "sesion", precio: parseFloat(tarifas.sesion.precio), disponibilidad_maxima: tarifas.sesion.disp ? parseInt(tarifas.sesion.disp) : null },
+          { id: "vip", precio: parseFloat(tarifas.vip.precio), disponibilidad_maxima: tarifas.vip.disp ? parseInt(tarifas.vip.disp) : null }
+        ] : []
+      };
+      
+      const url = eventoEditando ? `http://localhost:3001/api/eventos?id=${eventoEditando.id_evento || eventoEditando.ID}` : "http://localhost:3001/api/eventos";
+      const method = eventoEditando ? "PUT" : "POST";
+      
       const respuesta = await fetch(url, {
         method,
         headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
@@ -130,9 +264,22 @@ const GestionEventos = () => {
         cargarEventos();
       } else {
         const errorGuardar = await respuesta.text();
-        alert("No se pudo guardar: " + errorGuardar);
+        Swal.fire({
+          icon: 'error',
+          title: 'Error al guardar',
+          text: "No se pudo guardar el evento: " + errorGuardar,
+          confirmButtonColor: 'var(--color-primario)'
+        });
       }
-    } catch (err) { console.error(err); }
+    } catch (err) {
+      console.error(err);
+      Swal.fire({
+        icon: 'error',
+        title: 'Error',
+        text: err.message || "Error al subir imagen o guardar evento",
+        confirmButtonColor: 'var(--color-primario)'
+      });
+    }
   };
 
   const confirmarEliminar = (evento) => {
@@ -193,7 +340,12 @@ const GestionEventos = () => {
         e.target.reset();
       } else {
         const errorSesion = await respuesta.text();
-        alert("No se pudo guardar la sesión: " + errorSesion);
+        Swal.fire({
+          icon: 'error',
+          title: 'Error al guardar sesión',
+          text: "No se pudo guardar la sesión: " + errorSesion,
+          confirmButtonColor: 'var(--color-primario)'
+        });
       }
     } catch (err) { console.error(err); }
   };
@@ -257,7 +409,12 @@ const GestionEventos = () => {
         cargarSesiones();
       } else {
         const errorActualizar = await respuesta.text();
-        alert("No se pudo actualizar la sesión: " + errorActualizar);
+        Swal.fire({
+          icon: 'error',
+          title: 'Error al actualizar sesión',
+          text: "No se pudo actualizar la sesión: " + errorActualizar,
+          confirmButtonColor: 'var(--color-primario)'
+        });
       }
     } catch (err) { console.error(err); }
   };
@@ -610,6 +767,7 @@ const GestionEventos = () => {
                       </td>
                       <td>
                         <div className="ge-acciones">
+                          <button onClick={() => abrirModalInvitacion(evento)} className="ge-btn-sesiones" style={{backgroundColor: '#17a2b8', color: 'white'}}>Invitar</button>
                           <button onClick={() => abrirModalSesiones(evento)} className="ge-btn-sesiones">Sesiones</button>
                           <button onClick={() => abrirModal(evento)} className="ge-btn-editar">Editar</button>
                           <button onClick={() => confirmarEliminar(evento)} className="ge-btn-eliminar">Eliminar</button>
@@ -708,6 +866,34 @@ const GestionEventos = () => {
                   <option value="por_invitacion">Por invitacion</option>
                 </select>
               </div>
+
+              <div style={{ marginTop: '15px', marginBottom: '15px' }}>
+                <label className="ge-label" style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                  <input type="checkbox" checked={esGratuito} onChange={(e) => setEsGratuito(e.target.checked)} />
+                  El evento es Gratuito
+                </label>
+              </div>
+
+              {!esGratuito && (
+                <div style={{ padding: '15px', border: '1px solid var(--frosted-gray)', borderRadius: '5px', marginBottom: '15px' }}>
+                  <h4 style={{ margin: '0 0 10px 0', color: 'var(--frosted-blue)' }}>Configuración de Tarifas</h4>
+                  
+                  {['early_bird', 'general', 'estudiante', 'sesion', 'vip'].map(tipo => (
+                    <div key={tipo} className="ge-fila-form" style={{ marginBottom: '10px' }}>
+                      <div style={{ flex: '0 0 150px' }}>
+                        <label className="ge-label" style={{ textTransform: 'capitalize' }}>{tipo.replace('_', ' ')}</label>
+                      </div>
+                      <div>
+                        <input type="number" placeholder="Precio (Q)" value={tarifas[tipo].precio} onChange={e => setTarifas({...tarifas, [tipo]: {...tarifas[tipo], precio: e.target.value}})} className="ge-input" required={!esGratuito} min="0" step="0.01" />
+                      </div>
+                      <div>
+                        <input type="number" placeholder="Cupo Max (Opcional)" value={tarifas[tipo].disp} onChange={e => setTarifas({...tarifas, [tipo]: {...tarifas[tipo], disp: e.target.value}})} className="ge-input" min="1" />
+                      </div>
+                    </div>
+                  ))}
+                  <p style={{ fontSize: '12px', color: '#666', margin: '5px 0 0 0' }}>Para VIP el cupo recomendado es 10. Para Early Bird el 20% del total.</p>
+                </div>
+              )}
 
               <div>
                 <label className="ge-label">Imagen o banner del evento *</label>
@@ -966,6 +1152,31 @@ const GestionEventos = () => {
                 <button type="submit" style={{ padding: '10px 15px', backgroundColor: 'var(--frosted-blue)', color: 'white', border: 'none', borderRadius: '5px', cursor: 'pointer', fontWeight: 'bold' }}>Guardar Cambios</button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL INVITACIONES */}
+      {modalInvitacionAbierto && (
+        <div className="ge-modal-overlay">
+          <div className="ge-modal-caja" style={{maxWidth: '500px'}}>
+            <h3 className="ge-modal-titulo">Enviar Invitación para: {eventoAInvitar?.nombre || eventoAInvitar?.Nombre}</h3>
+            <p>Selecciona un usuario para enviarle el código por correo:</p>
+            <div style={{maxHeight: '300px', overflowY: 'auto', marginTop: '10px'}}>
+              {usuarios.map(u => (
+                <div key={u.id_usuario || u.ID} style={{display: 'flex', justifyContent: 'space-between', padding: '10px', borderBottom: '1px solid #ccc', alignItems: 'center'}}>
+                  <div>
+                    <strong>{u.nombre_completo}</strong> <br/>
+                    <small>{u.correo_electronico}</small>
+                  </div>
+                  <button onClick={() => enviarInvitacion(u.id_usuario || u.ID)} className="ge-btn-sesiones" style={{backgroundColor: '#28a745', color: 'white'}}>Enviar</button>
+                </div>
+              ))}
+              {usuarios.length === 0 && <p>No hay usuarios disponibles.</p>}
+            </div>
+            <div className="ge-acciones-modal" style={{marginTop: '20px'}}>
+              <button onClick={() => setModalInvitacionAbierto(false)} className="ge-btn-cancelar">Cerrar</button>
+            </div>
           </div>
         </div>
       )}

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import AdminLayout from '../../componentes/AdminLayout.jsx';
+import Swal from 'sweetalert2';
 
 const GestionPonentes = () => {
   const [modalAbierto, setModalAbierto] = useState(false);
@@ -23,7 +24,7 @@ const GestionPonentes = () => {
       });
       if (respuesta.ok) {
         const data = await respuesta.json();
-        const array = data.results ? data.results : (Array.isArray(data) ? data : []);
+        const array = (data && data.results) ? data.results : (Array.isArray(data) ? data : []);
         setPonentes(array);
       } else {
         console.error("Error al cargar ponentes");
@@ -59,23 +60,48 @@ const GestionPonentes = () => {
     e.preventDefault();
     const formulario = e.target;
     const formData = new FormData(formulario);
+    const fileInput = formulario.querySelector('input[type="file"]');
+    const file = fileInput && fileInput.files ? fileInput.files[0] : null;
 
-    const payload = {
-      nombre_completo: formData.get("nombre_completo"),
-      correo_electronico: formData.get("correo_electronico"),
-      fotografia_url: "https://avatar.iran.liara.run/public",
-      biografia: formData.get("biografia"),
-      area_especializacion: formData.get("area_especializacion"),
-      organizacion: formData.get("organizacion") || "",
-      redes_sociales: formData.get("redes_sociales") || ""
-    };
-
-    const url = ponenteEditando 
-      ? `http://localhost:3001/api/ponentes?id=${ponenteEditando.id_ponente}` 
-      : "http://localhost:3001/api/ponentes";
-    const method = ponenteEditando ? "PUT" : "POST";
+    let fotoUrl = "http://localhost:3001/uploads/default-profile.png";
+    if (ponenteEditando) {
+      fotoUrl = ponenteEditando.fotografia_url || ponenteEditando.FotografiaURL || fotoUrl;
+    }
 
     try {
+      if (file) {
+        const uploadData = new FormData();
+        uploadData.append("file", file);
+
+        const uploadRes = await fetch("http://localhost:3001/api/upload", {
+          method: "POST",
+          body: uploadData
+        });
+
+        if (!uploadRes.ok) {
+          const errMsg = await uploadRes.text();
+          throw new Error(errMsg || "Error al subir la fotografía del ponente.");
+        }
+
+        const uploadJson = await uploadRes.json();
+        fotoUrl = uploadJson.url;
+      }
+
+      const payload = {
+        nombre_completo: formData.get("nombre_completo"),
+        correo_electronico: formData.get("correo_electronico"),
+        fotografia_url: fotoUrl,
+        biografia: formData.get("biografia"),
+        area_especializacion: formData.get("area_especializacion"),
+        organizacion: formData.get("organizacion") || "",
+        redes_sociales: formData.get("redes_sociales") || ""
+      };
+
+      const url = ponenteEditando 
+        ? `http://localhost:3001/api/ponentes?id=${ponenteEditando.id_ponente}` 
+        : "http://localhost:3001/api/ponentes";
+      const method = ponenteEditando ? "PUT" : "POST";
+
       const respuesta = await fetch(url, {
         method,
         headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
@@ -91,7 +117,7 @@ const GestionPonentes = () => {
         setError(textoError || "Ocurrió un error al guardar.");
       }
     } catch (err) {
-      setError("Error de conexión con el servidor.");
+      setError(err.message || "Error de conexión con el servidor.");
     }
   };
 
@@ -120,7 +146,12 @@ const GestionPonentes = () => {
         cargarPonentes();
       } else {
         const textoError = await respuesta.text();
-        alert("No se pudo cambiar el estado: " + textoError);
+        Swal.fire({
+          icon: 'error',
+          title: 'Error',
+          text: "No se pudo cambiar el estado: " + textoError,
+          confirmButtonColor: 'var(--color-primario)'
+        });
       }
     } catch (err) {
       console.error("Error de conexión:", err);
