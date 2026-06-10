@@ -1,94 +1,308 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import AdminLayout from '../../componentes/AdminLayout.jsx';
 
 const Dashboard = () => {
-  // Datos simulados para hacer la pantalla interactiva y visual
-  const proximosEventos = [
-    { id: 1, nombre: 'Congreso de Tecnología 2026', fecha: '15/08/2026', cupo: '410/500', estado: 'Próximo' },
-    { id: 2, nombre: 'Taller de Cloud Computing', fecha: '10/09/2026', cupo: '48/50', estado: 'Casi Lleno' }
-  ];
+  const [eventos, setEventos] = useState([]);
+  const [usuarios, setUsuarios] = useState([]);
+  const [ponentes, setPonentes] = useState([]);
+  const [sesiones, setSesiones] = useState([]);
+  const [cargando, setCargando] = useState(true);
+
+  const token = localStorage.getItem("token");
+
+  const fetchConPaginacion = async (url) => {
+    const respuesta = await fetch(url, {
+      headers: { "Authorization": `Bearer ${token}` }
+    });
+    if (!respuesta.ok) return [];
+    const data = await respuesta.json();
+    return data.results ? data.results : (Array.isArray(data) ? data : []);
+  };
+
+  useEffect(() => {
+    const cargarTodo = async () => {
+      setCargando(true);
+      try {
+        const [dataEventos, dataUsuarios, dataPonentes, dataSesiones] = await Promise.all([
+          fetchConPaginacion("http://localhost:3001/api/eventos"),
+          fetchConPaginacion("http://localhost:3001/api/usuarios"),
+          fetchConPaginacion("http://localhost:3001/api/ponentes"),
+          fetchConPaginacion("http://localhost:3001/api/sesiones"),
+        ]);
+        setEventos(dataEventos);
+        setUsuarios(dataUsuarios);
+        setPonentes(dataPonentes);
+        setSesiones(dataSesiones);
+      } catch (err) {
+        console.error("Error al cargar datos del dashboard:", err);
+      } finally {
+        setCargando(false);
+      }
+    };
+    cargarTodo();
+  }, []);
+
+  const eventosActivos = eventos.filter(e => {
+    const estado = (e.estado || e.Estado || "").toLowerCase();
+    return estado === "publicado";
+  }).length;
+
+  const sesionessinSala = sesiones.filter(s => {
+    const sala = s.sala || s.Sala || "";
+    return sala.trim() === "";
+  }).length;
+
+  const inscripcionesPendientes = usuarios.filter(u => {
+    const estado = (u.estado || u.Estado || "").toLowerCase();
+    return estado === "pendiente";
+  }).length;
+
+  const hoy = new Date();
+  const proximosEventos = eventos
+    .filter(e => {
+      const fecha = new Date(e.fecha_inicio || e.FechaInicio || "");
+      return fecha >= hoy;
+    })
+    .sort((a, b) => {
+      const fa = new Date(a.fecha_inicio || a.FechaInicio || "");
+      const fb = new Date(b.fecha_inicio || b.FechaInicio || "");
+      return fa - fb;
+    })
+    .slice(0, 5);
+
+  const obtenerEstadoEvento = (evento) => {
+    const capacidad = evento.capacidad_maxima || evento.CapacidadMaxima || evento.capacidad || 0;
+    const inscritos = evento.inscritos || evento.Inscritos || 0;
+    if (capacidad > 0 && inscritos / capacidad >= 0.9) return "Casi Lleno";
+    return "Próximo";
+  };
+
+  const formatearFecha = (fechaStr) => {
+    if (!fechaStr) return "-";
+    const fecha = new Date(fechaStr);
+    return fecha.toLocaleDateString("es-GT");
+  };
+
+  const estilos = `
+    .db-kpis {
+      display: flex;
+      gap: 20px;
+      margin-bottom: 30px;
+      flex-wrap: wrap;
+    }
+    .db-kpi {
+      flex: 1;
+      min-width: 180px;
+      background-color: var(--frosted-white);
+      padding: 20px;
+      border-radius: 8px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    .db-kpi h4 {
+      margin: 0 0 10px 0;
+      color: var(--frosted-gray);
+      font-size: 13px;
+    }
+    .db-kpi h2 {
+      margin: 0;
+      font-size: 28px;
+      color: var(--text-dark);
+    }
+    .db-kpi-skeleton {
+      height: 28px;
+      width: 40px;
+      background: #e0e0e0;
+      border-radius: 4px;
+      animation: db-pulso 1.2s ease-in-out infinite;
+    }
+    @keyframes db-pulso {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+    .db-inferior {
+      display: flex;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+    .db-tabla-wrapper {
+      flex: 2;
+      min-width: 280px;
+      background-color: var(--frosted-white);
+      padding: 20px;
+      border-radius: 8px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+      overflow-x: auto;
+    }
+    .db-tabla-wrapper h3 {
+      color: var(--frosted-blue);
+      margin-top: 0;
+      margin-bottom: 20px;
+    }
+    .db-tabla {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 400px;
+    }
+    .db-tabla th {
+      padding: 10px;
+      border-bottom: 2px solid var(--frosted-gray);
+      background-color: var(--frosted-light);
+      text-align: left;
+      white-space: nowrap;
+    }
+    .db-tabla td {
+      padding: 10px;
+      border-bottom: 1px solid #eee;
+      vertical-align: middle;
+    }
+    .db-alertas {
+      flex: 1;
+      min-width: 230px;
+      background-color: var(--frosted-white);
+      padding: 20px;
+      border-radius: 8px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    .db-alertas h3 {
+      color: var(--text-dark);
+      margin-top: 0;
+      margin-bottom: 20px;
+    }
+    .db-alertas ul {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+    .db-alertas li {
+      padding: 12px 0;
+      border-bottom: 1px solid #eee;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .db-alertas li:last-child {
+      border-bottom: none;
+    }
+    .db-badge {
+      border-radius: 10px;
+      padding: 2px 8px;
+      font-size: 12px;
+      font-weight: bold;
+    }
+    .db-vacio {
+      text-align: center;
+      padding: 20px;
+      color: #999;
+      font-size: 14px;
+    }
+  `;
 
   return (
     <AdminLayout titulo="Dashboard Principal">
-      
-      {/* 1. Tarjetas de Indicadores Clave (KPIs) */}
-      <div style={{ display: 'flex', gap: '20px', marginBottom: '30px', flexWrap: 'wrap' }}>
-        
-        <div style={{ flex: 1, minWidth: '200px', backgroundColor: 'var(--frosted-white)', padding: '20px', borderRadius: '8px', boxShadow: '0 2px 4px rgba(0,0,0,0.1)', borderLeft: '5px solid var(--frosted-blue)' }}>
-          <h4 style={{ margin: '0 0 10px 0', color: 'var(--frosted-gray)' }}>Eventos Activos</h4>
-          <h2 style={{ margin: 0, fontSize: '28px', color: 'var(--text-dark)' }}>3</h2>
+      <style>{estilos}</style>
+
+      <div className="db-kpis">
+
+        <div className="db-kpi" style={{ borderLeft: '5px solid var(--frosted-blue)' }}>
+          <h4>Eventos Publicados</h4>
+          {cargando ? <div className="db-kpi-skeleton" /> : <h2>{eventosActivos}</h2>}
         </div>
 
-        <div style={{ flex: 1, minWidth: '200px', backgroundColor: 'var(--frosted-white)', padding: '20px', borderRadius: '8px', boxShadow: '0 2px 4px rgba(0,0,0,0.1)', borderLeft: '5px solid #28a745' }}>
-          <h4 style={{ margin: '0 0 10px 0', color: 'var(--frosted-gray)' }}>Usuarios Inscritos</h4>
-          <h2 style={{ margin: 0, fontSize: '28px', color: 'var(--text-dark)' }}>45</h2>
+        <div className="db-kpi" style={{ borderLeft: '5px solid #28a745' }}>
+          <h4>Usuarios Registrados</h4>
+          {cargando ? <div className="db-kpi-skeleton" /> : <h2>{usuarios.length}</h2>}
         </div>
 
-        <div style={{ flex: 1, minWidth: '200px', backgroundColor: 'var(--frosted-white)', padding: '20px', borderRadius: '8px', boxShadow: '0 2px 4px rgba(0,0,0,0.1)', borderLeft: '5px solid #ffc107' }}>
-          <h4 style={{ margin: '0 0 10px 0', color: 'var(--frosted-gray)' }}>Solicitudes Pendientes</h4>
-          <h2 style={{ margin: 0, fontSize: '28px', color: 'var(--text-dark)' }}>5</h2>
+        <div className="db-kpi" style={{ borderLeft: '5px solid #ffc107' }}>
+          <h4>Inscripciones Pendientes</h4>
+          {cargando ? <div className="db-kpi-skeleton" /> : <h2>{inscripcionesPendientes}</h2>}
         </div>
 
-        <div style={{ flex: 1, minWidth: '200px', backgroundColor: 'var(--frosted-white)', padding: '20px', borderRadius: '8px', boxShadow: '0 2px 4px rgba(0,0,0,0.1)', borderLeft: '5px solid #6c757d' }}>
-          <h4 style={{ margin: '0 0 10px 0', color: 'var(--frosted-gray)' }}>Ponentes Registrados</h4>
-          <h2 style={{ margin: 0, fontSize: '28px', color: 'var(--text-dark)' }}>12</h2>
+        <div className="db-kpi" style={{ borderLeft: '5px solid #6c757d' }}>
+          <h4>Ponentes Registrados</h4>
+          {cargando ? <div className="db-kpi-skeleton" /> : <h2>{ponentes.length}</h2>}
         </div>
 
       </div>
 
-      {/* 2. Sección de Tablas y Listas Rápidas */}
-      <div style={{ display: 'flex', gap: '20px', flexWrap: 'wrap' }}>
-        
-        {/* Tabla Próximos Eventos */}
-        <div style={{ flex: 2, backgroundColor: 'var(--frosted-white)', padding: '20px', borderRadius: '8px', boxShadow: '0 2px 4px rgba(0,0,0,0.1)' }}>
-          <h3 style={{ color: 'var(--frosted-blue)', marginTop: 0, marginBottom: '20px' }}>Próximos Eventos</h3>
-          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-            <thead>
-              <tr style={{ backgroundColor: 'var(--frosted-light)', textAlign: 'left' }}>
-                <th style={{ padding: '10px', borderBottom: '2px solid var(--frosted-gray)' }}>Evento</th>
-                <th style={{ padding: '10px', borderBottom: '2px solid var(--frosted-gray)' }}>Fecha</th>
-                <th style={{ padding: '10px', borderBottom: '2px solid var(--frosted-gray)' }}>Ocupación</th>
-                <th style={{ padding: '10px', borderBottom: '2px solid var(--frosted-gray)' }}>Estado</th>
-              </tr>
-            </thead>
-            <tbody>
-              {proximosEventos.map(evento => (
-                <tr key={evento.id} style={{ borderBottom: '1px solid #eee' }}>
-                  <td style={{ padding: '10px', fontWeight: 'bold' }}>{evento.nombre}</td>
-                  <td style={{ padding: '10px' }}>{evento.fecha}</td>
-                  <td style={{ padding: '10px' }}>{evento.cupo}</td>
-                  <td style={{ padding: '10px' }}>
-                     <span style={{ backgroundColor: evento.estado === 'Próximo' ? '#d1ecf1' : '#fff3cd', color: evento.estado === 'Próximo' ? '#0c5460' : '#856404', padding: '4px 8px', borderRadius: '4px', fontSize: '12px', fontWeight: 'bold' }}>
-                        {evento.estado}
-                     </span>
-                  </td>
+      <div className="db-inferior">
+
+        <div className="db-tabla-wrapper">
+          <h3>Próximos Eventos</h3>
+          {cargando ? (
+            <p className="db-vacio">Cargando...</p>
+          ) : proximosEventos.length === 0 ? (
+            <p className="db-vacio">No hay eventos próximos.</p>
+          ) : (
+            <table className="db-tabla">
+              <thead>
+                <tr>
+                  <th>Evento</th>
+                  <th>Fecha</th>
+                  <th>Capacidad</th>
+                  <th>Estado</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {proximosEventos.map(evento => {
+                  const id = evento.id_evento || evento.ID;
+                  const nombre = evento.nombre || evento.Nombre || "Sin nombre";
+                  const fecha = formatearFecha(evento.fecha_inicio || evento.FechaInicio);
+                  const capacidad = evento.capacidad_maxima || evento.CapacidadMaxima || evento.capacidad || 0;
+                  const inscritos = evento.inscritos || evento.Inscritos || 0;
+                  const estadoEvento = obtenerEstadoEvento(evento);
+
+                  return (
+                    <tr key={id}>
+                      <td style={{ fontWeight: 'bold' }}>{nombre}</td>
+                      <td>{fecha}</td>
+                      <td>{inscritos}/{capacidad}</td>
+                      <td>
+                        <span style={{
+                          backgroundColor: estadoEvento === 'Próximo' ? '#d1ecf1' : '#fff3cd',
+                          color: estadoEvento === 'Próximo' ? '#0c5460' : '#856404',
+                          padding: '4px 8px',
+                          borderRadius: '4px',
+                          fontSize: '12px',
+                          fontWeight: 'bold'
+                        }}>
+                          {estadoEvento}
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          )}
         </div>
 
-        {/* Panel de Tareas y Alertas */}
-        <div style={{ flex: 1, backgroundColor: 'var(--frosted-white)', padding: '20px', borderRadius: '8px', boxShadow: '0 2px 4px rgba(0,0,0,0.1)', minWidth: '250px' }}>
-           <h3 style={{ color: 'var(--text-dark)', marginTop: 0, marginBottom: '20px' }}>Atención Requerida</h3>
-           <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
-             
-             <li style={{ padding: '12px 0', borderBottom: '1px solid #eee', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ fontWeight: '500' }}>Aprobar reembolsos</span>
-                <span style={{ backgroundColor: '#ff4d4d', color: 'white', borderRadius: '10px', padding: '2px 8px', fontSize: '12px', fontWeight: 'bold' }}>3</span>
-             </li>
-             
-             <li style={{ padding: '12px 0', borderBottom: '1px solid #eee', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ fontWeight: '500' }}>Validar inscripciones</span>
-                <span style={{ backgroundColor: '#ffc107', color: '#000', borderRadius: '10px', padding: '2px 8px', fontSize: '12px', fontWeight: 'bold' }}>2</span>
-             </li>
-             
-             <li style={{ padding: '12px 0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ fontWeight: '500' }}>Salas sin asignar</span>
-                <span style={{ backgroundColor: 'var(--frosted-blue)', color: 'white', borderRadius: '10px', padding: '2px 8px', fontSize: '12px', fontWeight: 'bold' }}>1</span>
-             </li>
-
-           </ul>
+        <div className="db-alertas">
+          <h3>Atención Requerida</h3>
+          {cargando ? (
+            <p className="db-vacio">Cargando...</p>
+          ) : (
+            <ul>
+              <li>
+                <span style={{ fontWeight: '500' }}>Inscripciones pendientes</span>
+                <span className="db-badge" style={{ backgroundColor: inscripcionesPendientes > 0 ? '#ff4d4d' : '#aaa', color: 'white' }}>
+                  {inscripcionesPendientes}
+                </span>
+              </li>
+              <li>
+                <span style={{ fontWeight: '500' }}>Sesiones sin sala</span>
+                <span className="db-badge" style={{ backgroundColor: sesionessinSala > 0 ? '#ffc107' : '#aaa', color: sesionessinSala > 0 ? '#000' : 'white' }}>
+                  {sesionessinSala}
+                </span>
+              </li>
+              <li>
+                <span style={{ fontWeight: '500' }}>Total de sesiones</span>
+                <span className="db-badge" style={{ backgroundColor: 'var(--frosted-blue)', color: 'white' }}>
+                  {sesiones.length}
+                </span>
+              </li>
+            </ul>
+          )}
         </div>
 
       </div>
