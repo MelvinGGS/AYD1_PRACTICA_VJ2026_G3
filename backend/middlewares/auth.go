@@ -20,14 +20,14 @@ const (
 // ValidarJWT es el interceptor que verifica el token en cada petición
 func ValidarJWT(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		// 1. Obtener el header Authorization
+		// Primero obtiene el header
 		authHeader := r.Header.Get("Authorization")
 		if authHeader == "" {
 			http.Error(w, "Se requiere token de autorización", http.StatusUnauthorized)
 			return
 		}
 
-		// 2. Verificar que tenga el formato "Bearer <token>"
+		// Segundo verifica el formato Bearer {token}
 		partes := strings.Split(authHeader, " ")
 		if len(partes) != 2 || partes[0] != "Bearer" {
 			http.Error(w, "Formato de token inválido", http.StatusUnauthorized)
@@ -36,7 +36,7 @@ func ValidarJWT(next http.HandlerFunc) http.HandlerFunc {
 
 		tokenString := partes[1]
 
-		// 3. Parsear y validar el token
+		// Extrae y verifica el token
 		secretoJWT := os.Getenv("JWT_SECRET")
 		token, err := jwt.Parse(tokenString, func(token *jwt.Token) (interface{}, error) {
 			// Validar el método de firma por seguridad
@@ -51,7 +51,7 @@ func ValidarJWT(next http.HandlerFunc) http.HandlerFunc {
 			return
 		}
 
-		// 4. Extraer los datos (claims) del token
+		// Extrae los claims del token y los inyecta en el contexto
 		if claims, ok := token.Claims.(jwt.MapClaims); ok {
 			// Inyectar los datos en el contexto de la petición
 			ctx := context.WithValue(r.Context(), ContextUserID, claims["id_usuario"])
