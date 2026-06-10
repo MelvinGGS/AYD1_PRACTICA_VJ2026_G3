@@ -70,6 +70,10 @@ func RegistroAsistente(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if req.FotografiaURL == "" {
+		req.FotografiaURL = "/uploads/default-profile.png"
+	}
+
 	hash, err := bcrypt.GenerateFromPassword([]byte(req.Contrasena), bcrypt.DefaultCost)
 	if err != nil {
 		http.Error(w, "Error interno al procesar la contraseña", http.StatusInternalServerError)
@@ -82,31 +86,63 @@ func RegistroAsistente(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	query := `
-		INSERT INTO Usuarios (
-			nombre_completo, correo_electronico, contrasena_hash, telefono,
-			organizacion, cargo, pais_residencia, fotografia_url,
-			rol, correo_confirmado, activo, token_confirmacion
+	// Verificar si ya existe un usuario con ese correo (activo o inactivo)
+	var existingID int
+	var existingActivo bool
+	errCheck := config.DB.QueryRowContext(r.Context(),
+		"SELECT id_usuario, activo FROM Usuarios WHERE LOWER(correo_electronico) = LOWER(@p1)",
+		sql.Named("p1", req.CorreoElectronico)).Scan(&existingID, &existingActivo)
+
+	if errCheck == nil {
+		if existingActivo {
+			http.Error(w, "Ya existe una cuenta con ese correo electronico", http.StatusConflict)
+			return
+		}
+		// Usuario inactivo (eliminado logicamente): reactivar con datos nuevos
+		queryReactivar := `
+			UPDATE Usuarios 
+			SET nombre_completo = @p1, contrasena_hash = @p2, telefono = @p3,
+			    organizacion = @p4, cargo = @p5, pais_residencia = @p6,
+			    fotografia_url = @p7, rol = 'asistente', correo_confirmado = 0,
+			    activo = 1, token_confirmacion = @p8, fecha_actualizacion = GETDATE()
+			WHERE id_usuario = @p9
+		`
+		_, err = config.DB.ExecContext(r.Context(), queryReactivar,
+			sql.Named("p1", req.NombreCompleto), sql.Named("p2", string(hash)),
+			sql.Named("p3", req.Telefono), sql.Named("p4", req.Organizacion),
+			sql.Named("p5", req.Cargo), sql.Named("p6", req.PaisResidencia),
+			sql.Named("p7", req.FotografiaURL), sql.Named("p8", tokenConfirmacion),
+			sql.Named("p9", existingID),
 		)
-		VALUES (@p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, 'asistente', 0, 1, @p9)
-	`
-
-	// usamos ExecContext para ejecutar la consulta con los parámetros nombrados
-	_, err = config.DB.ExecContext(r.Context(), query,
-		sql.Named("p1", req.NombreCompleto),
-		sql.Named("p2", req.CorreoElectronico),
-		sql.Named("p3", string(hash)),
-		sql.Named("p4", req.Telefono),
-		sql.Named("p5", req.Organizacion),
-		sql.Named("p6", req.Cargo),
-		sql.Named("p7", req.PaisResidencia),
-		sql.Named("p8", req.FotografiaURL),
-		sql.Named("p9", tokenConfirmacion),
-	)
-
-	if err != nil {
-		http.Error(w, "Error al registrar el usuario", http.StatusInternalServerError)
-		return
+		if err != nil {
+			http.Error(w, "Error al reactivar el usuario", http.StatusInternalServerError)
+			return
+		}
+	} else {
+		// No existe, insertar nuevo
+		query := `
+			INSERT INTO Usuarios (
+				nombre_completo, correo_electronico, contrasena_hash, telefono,
+				organizacion, cargo, pais_residencia, fotografia_url,
+				rol, correo_confirmado, activo, token_confirmacion
+			)
+			VALUES (@p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, 'asistente', 0, 1, @p9)
+		`
+		_, err = config.DB.ExecContext(r.Context(), query,
+			sql.Named("p1", req.NombreCompleto),
+			sql.Named("p2", req.CorreoElectronico),
+			sql.Named("p3", string(hash)),
+			sql.Named("p4", req.Telefono),
+			sql.Named("p5", req.Organizacion),
+			sql.Named("p6", req.Cargo),
+			sql.Named("p7", req.PaisResidencia),
+			sql.Named("p8", req.FotografiaURL),
+			sql.Named("p9", tokenConfirmacion),
+		)
+		if err != nil {
+			http.Error(w, "Error al registrar el usuario", http.StatusInternalServerError)
+			return
+		}
 	}
 
 	// enviar correo con token
@@ -191,7 +227,7 @@ func Login(w http.ResponseWriter, r *http.Request) {
 	var correoConfirmado bool
 
 	query := `SELECT id_usuario, contrasena_hash, rol, correo_confirmado, nombre_completo 
-	          FROM Usuarios WHERE correo_electronico = @p1 AND activo = 1`
+	          FROM Usuarios WHERE LOWER(correo_electronico) = LOWER(@p1) AND activo = 1`
 
 	err := config.DB.QueryRowContext(r.Context(), query, sql.Named("p1", req.CorreoElectronico)).
 		Scan(&idUsuario, &hashAlmacenado, &rol, &correoConfirmado, &nombreCompleto)
@@ -250,7 +286,7 @@ func VerificarAdmin2FA(w http.ResponseWriter, r *http.Request) {
 
 	// Buscamos al usuario usando el correo y el código OTP exacto
 	query := `SELECT id_usuario, rol FROM Usuarios 
-	          WHERE correo_electronico = @p1 AND token_confirmacion = @p2 AND rol = 'administrador'`
+	          WHERE LOWER(correo_electronico) = LOWER(@p1) AND token_confirmacion = @p2 AND rol = 'administrador'`
 
 	err := config.DB.QueryRowContext(r.Context(), query, 
 		sql.Named("p1", req.CorreoElectronico), 
@@ -302,7 +338,7 @@ func SolicitarRecuperacion(w http.ResponseWriter, r *http.Request) {
 	var nombreCompleto string
 
 	// Verificar si el correo existe
-	err := config.DB.QueryRowContext(r.Context(), "SELECT id_usuario, nombre_completo FROM Usuarios WHERE correo_electronico = @p1 AND activo = 1", sql.Named("p1", req.CorreoElectronico)).Scan(&idUsuario, &nombreCompleto)
+	err := config.DB.QueryRowContext(r.Context(), "SELECT id_usuario, nombre_completo FROM Usuarios WHERE LOWER(correo_electronico) = LOWER(@p1) AND activo = 1", sql.Named("p1", req.CorreoElectronico)).Scan(&idUsuario, &nombreCompleto)
 	if err != nil {
 		// Por seguridad, siempre devolvemos el mismo mensaje aunque el correo no exista
 		w.Header().Set("Content-Type", "application/json")
@@ -339,7 +375,7 @@ func RestablecerContrasena(w http.ResponseWriter, r *http.Request) {
 
 	// Verificar que el usuario y el código coincidan
 	var idUsuario int
-	err := config.DB.QueryRowContext(r.Context(), "SELECT id_usuario FROM Usuarios WHERE correo_electronico = @p1 AND token_confirmacion = @p2 AND activo = 1", sql.Named("p1", req.CorreoElectronico), sql.Named("p2", req.Codigo)).Scan(&idUsuario)
+	err := config.DB.QueryRowContext(r.Context(), "SELECT id_usuario FROM Usuarios WHERE LOWER(correo_electronico) = LOWER(@p1) AND token_confirmacion = @p2 AND activo = 1", sql.Named("p1", req.CorreoElectronico), sql.Named("p2", req.Codigo)).Scan(&idUsuario)
 	
 	if err != nil {
 		http.Error(w, "Código inválido o expirado", http.StatusBadRequest)
