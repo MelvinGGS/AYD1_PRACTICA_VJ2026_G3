@@ -24,21 +24,41 @@ function Registro() {
         setError("");
 
         const datos = new FormData(formulario);
-        // Manejar subida de imagen simulada o basica
-        // Como el backend pide fotografia_url, usaremos un string temporal o base64
-        // En una app real aqui subirias la imagen a S3/Cloudinary y pasarias la URL.
-        const requestData = {
-            nombre_completo: datos.get("nombre_completo"),
-            correo_electronico: datos.get("correo_electronico"),
-            contrasena: datos.get("contrasena"),
-            telefono: datos.get("telefono"),
-            organizacion: datos.get("organizacion"),
-            cargo: datos.get("cargo"),
-            pais_residencia: datos.get("pais_residencia"),
-            fotografia_url: "https://avatar.iran.liara.run/public" // Placeholder
-        };
+        const fotoInput = formulario.querySelector('input[type="file"]');
+        const fotoFile = fotoInput && fotoInput.files ? fotoInput.files[0] : null;
+
+        let fotografia_url = "http://localhost:3001/uploads/default-profile.png";
 
         try {
+            if (fotoFile) {
+                const uploadData = new FormData();
+                uploadData.append("file", fotoFile);
+
+                const uploadRes = await fetch("http://localhost:3001/api/upload", {
+                    method: "POST",
+                    body: uploadData
+                });
+
+                if (!uploadRes.ok) {
+                    const errorMsg = await uploadRes.text();
+                    throw new Error(errorMsg || "Error al subir la fotografía de perfil.");
+                }
+
+                const uploadJson = await uploadRes.json();
+                fotografia_url = uploadJson.url;
+            }
+
+            const requestData = {
+                nombre_completo: datos.get("nombre_completo"),
+                correo_electronico: datos.get("correo_electronico"),
+                contrasena: datos.get("contrasena"),
+                telefono: datos.get("telefono"),
+                organizacion: datos.get("organizacion"),
+                cargo: datos.get("cargo"),
+                pais_residencia: datos.get("pais_residencia"),
+                fotografia_url: fotografia_url
+            };
+
             const respuesta = await fetch("http://localhost:3001/api/auth/registro", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
@@ -53,7 +73,7 @@ function Registro() {
                 setError(texto || "Error al registrar la cuenta.");
             }
         } catch (err) {
-            setError("Error de conexion con el servidor.");
+            setError(err.message || "Error de conexion con el servidor.");
         }
         setCargando(false);
     };

@@ -1,23 +1,101 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import UsuarioLayout from "../../../componentes/UsuarioLayout";
-import { obtenerEventoPorId, puedeInscribirse, puedeCancelarInscripcion, existeTraslape } from "../../../datos/eventos";
 import "../../../estilos/DetalleEvento.css";
 
 function DetalleEvento() {
 
     const { id } = useParams();
     const navigate = useNavigate();
-    const evento = obtenerEventoPorId(id);
+    
+    const [evento, setEvento] = useState(null);
+
+    useEffect(() => {
+        Promise.all([
+            fetch("http://localhost:3001/api/eventos?id=" + id).then(r => r.json()),
+            fetch("http://localhost:3001/api/sesiones?id_evento=" + id).then(r => {
+                if (!r.ok) return [];
+                return r.json().catch(() => []);
+            }),
+            fetch("http://localhost:3001/api/ponentes", {
+                headers: { "Authorization": `Bearer ${localStorage.getItem("token")}` }
+            }).then(r => {
+                if (!r.ok) return [];
+                return r.json().catch(() => []);
+            })
+        ])
+        .then(([data, sesionesData, ponentesData]) => {
+            const arrSesiones = Array.isArray(sesionesData) ? sesionesData : (sesionesData?.results || []);
+            const arrPonentes = Array.isArray(ponentesData) ? ponentesData : (ponentesData?.results || []);
+            
+            const arrSesionesMapped = arrSesiones.map(s => {
+                const idPonente = s.id_ponente !== undefined ? s.id_ponente : s.IDPonente;
+                const pon = arrPonentes.find(p => Number(p.id_ponente || p.ID || p.id) === Number(idPonente));
+                const ponNombre = pon ? (pon.nombre_completo || pon.NombreCompleto) : `Ponente #${idPonente}`;
+                
+                const fInicio = s.fecha_hora_inicio || s.FechaHoraInicio || "";
+                const fFin = s.fecha_hora_fin || s.FechaHoraFin || "";
+                
+                // Formatear fechaHoraInicio (ej: "2026-06-22T08:30:00Z" o similar)
+                const partsInicio = fInicio ? fInicio.split(/T| /) : [];
+                const partsFin = fFin ? fFin.split(/T| /) : [];
+                
+                const fechaStr = partsInicio[0] || "";
+                const horaIniStr = partsInicio[1] ? partsInicio[1].substring(0, 5) : "";
+                const horaFinStr = partsFin[1] ? partsFin[1].substring(0, 5) : "";
+                
+                return {
+                    id: s.id_sesion || s.IDSesion,
+                    id_sesion: s.id_sesion || s.IDSesion,
+                    titulo: s.titulo || s.Titulo,
+                    ponente: ponNombre,
+                    fechaInicio: fechaStr,
+                    horaInicio: horaIniStr,
+                    horaFin: horaFinStr,
+                    sala: s.sala || s.Sala,
+                    cupoMaximo: s.cupo_maximo !== undefined ? s.cupo_maximo : s.CupoMaximo,
+                    materiales: (s.materiales_url || s.MaterialesURL) ? [{ url: s.materiales_url || s.MaterialesURL }] : []
+                };
+            });
+
+            setEvento({
+                ...data,
+                id: data.id_evento,
+                imagen: data.imagen_banner_url || "https://via.placeholder.com/400x200",
+                fechaInicio: data.fecha_inicio ? data.fecha_inicio.substring(0,10) : "",
+                fechaFin: data.fecha_fin ? data.fecha_fin.substring(0,10) : "",
+                modalidadInscripcion: (data.tipo_inscripcion || "").toLowerCase().includes("invit")
+                    ? "por_invitacion"
+                    : (data.tipo_inscripcion || "").toLowerCase().includes("aprob")
+                    ? "con_aprobacion"
+                    : "abierta",
+                codigosInvitacion: [],
+                monto: data.es_gratuito ? 0 : (data.tarifas && data.tarifas.length > 0 ? data.tarifas[0].precio : 0),
+                sesiones: arrSesionesMapped,
+                ticketTipos: data.tarifas && data.tarifas.length > 0 
+                    ? data.tarifas 
+                    : [ { id: "general", nombre: "General", precio: data.es_gratuito ? 0 : (data.precio_base || 0), descripcion: data.es_gratuito ? "Entrada gratuita" : "Entrada general" } ],
+                estado: data.estado ? data.estado.charAt(0).toUpperCase() + data.estado.slice(1) : "Publicado",
+                esGratuito: data.es_gratuito
+            });
+        })
+        .catch(console.error);
+    }, [id]);
+
     const [mostrarConfirmacion, setMostrarConfirmacion] = useState(false);
     const [codigoInvitacion, setCodigoInvitacion] = useState("");
     const [sesionesSeleccionadas, setSesionesSeleccionadas] = useState([]);
-    const [ticketSeleccionado, setTicketSeleccionado] = useState(evento?.ticketTipos?.[0]?.id || "");
+    const [ticketSeleccionado, setTicketSeleccionado] = useState("general");
     const [errorMensaje, setErrorMensaje] = useState("");
 
     const ticketTipos = evento?.ticketTipos || [];
-    const ticketActual = ticketTipos.find((ticket) => ticket.id === ticketSeleccionado) || ticketTipos[0] || { nombre: "General", precio: evento?.monto || 0 };
-    const puedeInscribir = puedeInscribirse(evento);
+    const ticketActual = ticketTipos.find((ticket) => ticket.id === ticketSeleccionado) || ticketTipos[0] || { nombre: "General", precio: 0 };
+    const puedeInscribir = true; // temporal para permitir inscripcion siempre
+
+    const modIns = (evento?.modalidadInscripcion || "").toLowerCase();
+    const esPorInvitacion = modIns === "por_invitacion";
+    const esConAprobacion = modIns === "con_aprobacion";
+    const esAbierta = modIns === "abierta";
 
     const manejarSeleccionSesion = (sesion) => {
         if (ticketActual.id === "sesion" && !sesionesSeleccionadas.find(s => s.id === sesion.id) && sesionesSeleccionadas.length >= 1) {
@@ -28,10 +106,6 @@ function DetalleEvento() {
         if (sesionesSeleccionadas.find(s => s.id === sesion.id)) {
             setSesionesSeleccionadas(sesionesSeleccionadas.filter(s => s.id !== sesion.id));
         } else {
-            if (existeTraslape(sesionesSeleccionadas, sesion)) {
-                setErrorMensaje("Esta sesión se traslapa con otra que ya has seleccionado");
-                return;
-            }
             setSesionesSeleccionadas([...sesionesSeleccionadas, sesion]);
         }
         setErrorMensaje("");
@@ -97,7 +171,7 @@ function DetalleEvento() {
                                 <p>{evento.descripcion}</p>
                             </div>
                             <div className="detalle-evento-precio">
-                                Q. {ticketActual.precio.toFixed(2)}
+                                {evento.esGratuito ? "Gratis" : (ticketActual.precio > 0 ? `Q. ${ticketActual.precio.toFixed(2)}` : "De pago")}
                             </div>
                         </div>
 
@@ -125,7 +199,7 @@ function DetalleEvento() {
                                     >
                                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                                             <strong>{ticket.nombre}</strong>
-                                            <span>Q. {ticket.precio.toFixed(2)}</span>
+                                            <span>{evento.esGratuito ? "Gratis" : (ticket.precio > 0 ? `Q. ${ticket.precio.toFixed(2)}` : "De pago")}</span>
                                         </div>
                                         <p style={{ margin: "8px 0 0 0", fontSize: "0.85rem", color: "var(--color-secundario)" }}>
                                             {ticket.descripcion}
@@ -166,7 +240,7 @@ function DetalleEvento() {
                             </div>
                             <div>
                                 <strong>Tipo de inscripción</strong>
-                                <span>{evento.modalidadInscripcion}</span>
+                                <span>{esPorInvitacion ? "Por invitación" : esConAprobacion ? "Con aprobación" : "Abierta"}</span>
                             </div>
                             <div className="detalle-evento-dato-amplio">
                                 <strong>{evento.modalidad === "Virtual" ? "Enlace de transmisión" : "Ubicación física"}</strong>
@@ -185,8 +259,8 @@ function DetalleEvento() {
                         <div className="detalle-evento-sesiones">
                             <h5>Sesiones del evento ({evento.sesiones.length})</h5>
                             <div style={{ marginTop: "15px" }}>
-                                {evento.sesiones.map((sesion) => (
-                                    <div key={sesion.id} style={{
+                                {evento.sesiones.map((sesion, index) => (
+                                    <div key={sesion.id || sesion.id_sesion || index} style={{
                                         border: "1px solid var(--color-secundario)",
                                         borderRadius: "var(--radio)",
                                         padding: "12px",
@@ -272,12 +346,12 @@ function DetalleEvento() {
                                 <li style={{ marginBottom: "6px" }}>
                                     <strong>Cupo:</strong> La capacidad máxima del evento es de {evento.capacidadMaxima} participantes.
                                 </li>
-                                {evento.modalidadInscripcion === "Con aprobación" && (
+                                {esConAprobacion && (
                                     <li style={{ marginBottom: "6px" }}>
                                         <strong>Aprobación:</strong> Tu solicitud será revisada por el administrador y recibirás un correo con la respuesta.
                                     </li>
                                 )}
-                                {evento.modalidadInscripcion === "Por invitación" && (
+                                {esPorInvitacion && (
                                     <li style={{ marginBottom: "6px" }}>
                                         <strong>Código requerido:</strong> Necesitas un código de invitación válido para completar el registro.
                                     </li>
@@ -358,17 +432,17 @@ function DetalleEvento() {
                             fontSize: "0.9rem",
                             color: "var(--color-primario)"
                         }}>
-                            <strong>Modalidad de inscripción:</strong> <span style={{ color: "var(--color-primario)", fontWeight: "bold" }}>{evento.modalidadInscripcion}</span>
+                            <strong>Modalidad de inscripción:</strong> <span style={{ color: "var(--color-primario)", fontWeight: "bold" }}>{esPorInvitacion ? "Por invitación" : esConAprobacion ? "Con aprobación" : "Abierta"}</span>
                             <p style={{ margin: "5px 0 0 0", fontSize: "0.85rem", color: "var(--color-secundario)" }}>
-                                {evento.modalidadInscripcion === "Abierta"
+                                {!esPorInvitacion && !esConAprobacion
                                     ? "Puedes registrarte directamente a este evento publicado mientras haya cupo disponible. La inscripción puede realizarse hasta 24 horas antes del inicio. Puedes inscribirte a sesiones individuales dentro del evento, respetando los cupos por sesión."
-                                    : evento.modalidadInscripcion === "Con aprobación"
+                                    : esConAprobacion
                                     ? "Debes enviar una solicitud que el administrador aprobará o rechazará. Recibirás una notificación por correo electrónico con el resultado. Este tipo aplica a eventos con cupo limitado o de acceso restringido. La solicitud quedará pendiente hasta que el administrador responda."
                                     : "El administrador genera y envía códigos de invitación personalizados por correo electrónico. Solo los usuarios con código válido pueden completar su registro al evento."}
                             </p>
                         </div>
 
-                        {evento.modalidadInscripcion === "Por invitación" && (
+                        {esPorInvitacion && (
                             <div style={{ marginBottom: "15px" }}>
                                 <label style={{ display: "block", marginBottom: "5px", fontWeight: "bold" }}>
                                     Código de invitación *
@@ -404,8 +478,8 @@ function DetalleEvento() {
                             }}>
                                 <strong>Sesiones seleccionadas: {sesionesSeleccionadas.length}</strong>
                                 <ul style={{ margin: "8px 0 0 0", paddingLeft: "20px", fontSize: "0.9rem" }}>
-                                    {sesionesSeleccionadas.map(s => (
-                                        <li key={s.id}>{s.titulo} ({s.horaInicio} - {s.horaFin})</li>
+                                    {sesionesSeleccionadas.map((s, index) => (
+                                        <li key={s.id || s.id_sesion || index}>{s.titulo} ({s.horaInicio} - {s.horaFin})</li>
                                     ))}
                                 </ul>
                             </div>
@@ -431,7 +505,7 @@ function DetalleEvento() {
                         </div>
                         <div className="modal-flotante-resumen">
                             <strong>Total a pagar</strong>
-                            <span>Q. {ticketActual.precio.toFixed(2)}</span>
+                            <span>{evento.esGratuito ? "Gratis" : (ticketActual.precio > 0 ? `Q. ${ticketActual.precio.toFixed(2)}` : "Pendiente")}</span>
                         </div>
 
                         <div className="modal-flotante-acciones">
@@ -450,11 +524,13 @@ function DetalleEvento() {
                                 type="button"
                                 className="btn btn-detalle-primario"
                                 onClick={() => {
-                                    if (evento.modalidadInscripcion === "Por invitación" && !validarCodigoInvitacion(codigoInvitacion)) {
-                                        setErrorMensaje("Código de invitación inválido");
+                                    if (esPorInvitacion && !codigoInvitacion.trim()) {
+                                        setErrorMensaje("Debes ingresar un código de invitación");
                                         return;
                                     }
-                                    navigate(`/pago-evento/${evento.id}?ticket=${ticketActual.id}`);
+                                    const codeParam = codigoInvitacion ? `&code=${codigoInvitacion}` : "";
+                                    const sessionsParam = sesionesSeleccionadas.length > 0 ? `&sessions=${sesionesSeleccionadas.map(s => s.id).join(",")}` : "";
+                                    navigate(`/pago-evento/${evento.id}?ticket=${ticketActual.id || ticketActual.id_tarifa}${codeParam}${sessionsParam}`);
                                 }}
                             >
                                 Continuar al pago

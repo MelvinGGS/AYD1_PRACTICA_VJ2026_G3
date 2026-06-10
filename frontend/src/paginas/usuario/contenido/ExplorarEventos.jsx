@@ -1,17 +1,37 @@
-import { useRef, useState } from "react";
+import { useRef, useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import UsuarioLayout from "../../../componentes/UsuarioLayout";
 import ayudaIcon from "../../../assets/iconos/ayuda.png";
 import buscarIcon from "../../../assets/iconos/buscar.png";
 import logoutIcon from "../../../assets/iconos/logout.png";
-import { eventos } from "../../../datos/eventos";
 import "../../../estilos/ExplorarEventos.css";
 
 function ExplorarEventos() {
 
+    const [eventos, setEventos] = useState([]);
     const [filtros, setFiltros] = useState([]);
     const [busqueda, setBusqueda] = useState("");
     const inputBusquedaRef = useRef(null);
+
+    useEffect(() => {
+        fetch("http://localhost:3001/api/eventos")
+            .then(res => res.json())
+            .then(data => {
+                const arr = (data && data.results) ? data.results : (Array.isArray(data) ? data : []);
+                const mapeados = arr.filter(e => e.estado === 'publicado').map(e => ({
+                    id: e.id_evento,
+                    nombre: e.nombre,
+                    descripcion: e.descripcion,
+                    modalidad: e.modalidad,
+                    categoria: e.categoria,
+                    imagen: e.imagen_banner_url || "https://via.placeholder.com/400x200",
+                    es_gratuito: e.es_gratuito,
+                    tarifas: e.tarifas || []
+                }));
+                setEventos(mapeados);
+            })
+            .catch(console.error);
+    }, []);
 
     const normalizarTexto = (texto) =>
         texto
@@ -30,9 +50,11 @@ function ExplorarEventos() {
 
         const coincideFiltros =
             filtros.length === 0 ||
-            filtros.every((filtro) =>
-                [evento.modalidad, evento.categoria].includes(filtro)
-            );
+            filtros.every((filtro) => {
+                const fNorm = normalizarTexto(filtro);
+                return normalizarTexto(evento.modalidad || "").includes(fNorm) ||
+                       normalizarTexto(evento.categoria || "").includes(fNorm);
+            });
 
         return coincideBusqueda && coincideFiltros;
     });
@@ -313,6 +335,10 @@ function ExplorarEventos() {
 
                                             <span className="etiqueta-evento">
                                                 {evento.categoria}
+                                            </span>
+
+                                            <span className="etiqueta-evento" style={{backgroundColor: "var(--color-primario)", color: "white"}}>
+                                                {evento.es_gratuito ? "Gratis" : (evento.tarifas && evento.tarifas.length > 0 ? `Q. ${Math.min(...evento.tarifas.map(t => t.precio)).toFixed(2)}` : "De pago")}
                                             </span>
 
                                         </div>

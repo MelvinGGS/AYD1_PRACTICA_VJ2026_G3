@@ -14,6 +14,12 @@ func ConfigurarRutas() *http.ServeMux {
 	// Endpoint raiz
 	mux.HandleFunc("/", handlers.RootHandler)
 
+	// Servir archivos estaticos subidos en /uploads/
+	mux.Handle("/uploads/", http.StripPrefix("/uploads/", http.FileServer(http.Dir("./uploads"))))
+
+	// Endpoint de subida de archivos
+	mux.HandleFunc("/api/upload", handlers.UploadHandler)
+
 	// Endpoint de health check / ping
 	mux.HandleFunc("/api/health", handlers.HealthHandler)
 
@@ -41,6 +47,49 @@ func ConfigurarRutas() *http.ServeMux {
 
 	// Endpoints de Usuarios (CRUD exclusivo para Administrador)
 
+	// Mi perfil
+	mux.HandleFunc("/api/usuarios/me", middlewares.ValidarJWT(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodGet {
+			handlers.GetMiPerfil(w, r)
+		} else if r.Method == http.MethodPut {
+			handlers.UpdateMiPerfil(w, r)
+		} else {
+			http.Error(w, "Método no permitido", http.StatusMethodNotAllowed)
+		}
+	}))
+
+	// Mi contraseña
+	mux.HandleFunc("/api/usuarios/me/password", middlewares.ValidarJWT(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPut {
+			handlers.UpdateMiContrasena(w, r)
+		} else {
+			http.Error(w, "Método no permitido", http.StatusMethodNotAllowed)
+		}
+	}))
+
+	// Mi tarjeta
+	mux.HandleFunc("/api/usuarios/me/tarjeta", middlewares.ValidarJWT(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPut {
+			handlers.CambiarTarjeta(w, r)
+		} else {
+			http.Error(w, "Método no permitido", http.StatusMethodNotAllowed)
+		}
+	}))
+
+	// Tarjetas (CRUD para Asistente)
+	mux.HandleFunc("/api/tarjetas", middlewares.ValidarJWT(func(w http.ResponseWriter, r *http.Request) {
+		switch r.Method {
+		case http.MethodGet:
+			handlers.GetMisTarjetas(w, r)
+		case http.MethodPost:
+			handlers.CreateTarjeta(w, r)
+		case http.MethodDelete:
+			handlers.DeleteTarjeta(w, r)
+		default:
+			http.Error(w, "Método no permitido", http.StatusMethodNotAllowed)
+		}
+	}))
+
 	// Usuarios (CRUD exclusivo para Administrador)
 	mux.HandleFunc("/api/usuarios", middlewares.ValidarJWT(middlewares.SoloAdmin(func(w http.ResponseWriter, r *http.Request) {
 		switch r.Method {
@@ -57,49 +106,82 @@ func ConfigurarRutas() *http.ServeMux {
 		}
 	})))
 
-	// Ponentes (Lectura general, mutación solo para Administrador)
-	mux.HandleFunc("/api/ponentes", middlewares.ValidarJWT(func(w http.ResponseWriter, r *http.Request) {
-		switch r.Method {
-		case http.MethodGet:
+	// Ponentes
+	mux.HandleFunc("/api/ponentes", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodGet {
 			handlers.GetPonentes(w, r)
-		case http.MethodPost:
-			middlewares.SoloAdmin(handlers.CreatePonente)(w, r)
-		case http.MethodPut:
-			middlewares.SoloAdmin(handlers.UpdatePonente)(w, r)
-		case http.MethodDelete:
-			middlewares.SoloAdmin(handlers.DeletePonente)(w, r)
-		default:
-			http.Error(w, "Metodo no permitido", http.StatusMethodNotAllowed)
+			return
 		}
-	}))
+		middlewares.ValidarJWT(func(w http.ResponseWriter, r *http.Request) {
+			switch r.Method {
+			case http.MethodPost:
+				middlewares.SoloAdmin(handlers.CreatePonente)(w, r)
+			case http.MethodPut:
+				middlewares.SoloAdmin(handlers.UpdatePonente)(w, r)
+			case http.MethodDelete:
+				middlewares.SoloAdmin(handlers.DeletePonente)(w, r)
+			default:
+				http.Error(w, "Metodo no permitido", http.StatusMethodNotAllowed)
+			}
+		})(w, r)
+	})
 
-	// Eventos (Lectura general, mutación solo para Administrador)
-	mux.HandleFunc("/api/eventos", middlewares.ValidarJWT(func(w http.ResponseWriter, r *http.Request) {
-		switch r.Method {
-		case http.MethodGet:
+	// Eventos
+	mux.HandleFunc("/api/eventos", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodGet {
 			handlers.GetEventos(w, r)
-		case http.MethodPost:
-			middlewares.SoloAdmin(handlers.CreateEvento)(w, r)
-		case http.MethodPut:
-			middlewares.SoloAdmin(handlers.UpdateEvento)(w, r)
-		case http.MethodDelete:
-			middlewares.SoloAdmin(handlers.DeleteEvento)(w, r)
-		default:
+			return
+		}
+		middlewares.ValidarJWT(func(w http.ResponseWriter, r *http.Request) {
+			switch r.Method {
+			case http.MethodPost:
+				middlewares.SoloAdmin(handlers.CreateEvento)(w, r)
+			case http.MethodPut:
+				middlewares.SoloAdmin(handlers.UpdateEvento)(w, r)
+			case http.MethodDelete:
+				middlewares.SoloAdmin(handlers.DeleteEvento)(w, r)
+			default:
+				http.Error(w, "Metodo no permitido", http.StatusMethodNotAllowed)
+			}
+		})(w, r)
+	})
+
+	// Invitaciones a Eventos (Admin)
+	mux.HandleFunc("/api/eventos/invitaciones", middlewares.ValidarJWT(middlewares.SoloAdmin(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPost {
+			handlers.SendInvitacion(w, r)
+		} else {
 			http.Error(w, "Metodo no permitido", http.StatusMethodNotAllowed)
 		}
-	}))
+	})))
 
-	// Sesiones (Lectura general, mutación solo para Administrador)
-	mux.HandleFunc("/api/sesiones", middlewares.ValidarJWT(func(w http.ResponseWriter, r *http.Request) {
+	// Sesiones
+	mux.HandleFunc("/api/sesiones", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodGet {
+			handlers.GetSesiones(w, r)
+			return
+		}
+		middlewares.ValidarJWT(func(w http.ResponseWriter, r *http.Request) {
+			switch r.Method {
+			case http.MethodPost:
+				middlewares.SoloAdmin(handlers.CreateSesion)(w, r)
+			case http.MethodPut:
+				middlewares.SoloAdmin(handlers.UpdateSesion)(w, r)
+			case http.MethodDelete:
+				middlewares.SoloAdmin(handlers.DeleteSesion)(w, r)
+			default:
+				http.Error(w, "Metodo no permitido", http.StatusMethodNotAllowed)
+			}
+		})(w, r)
+	})
+
+	// Inscripciones
+	mux.HandleFunc("/api/inscripciones", middlewares.ValidarJWT(func(w http.ResponseWriter, r *http.Request) {
 		switch r.Method {
 		case http.MethodGet:
-			handlers.GetSesiones(w, r)
+			handlers.GetMisInscripciones(w, r)
 		case http.MethodPost:
-			middlewares.SoloAdmin(handlers.CreateSesion)(w, r)
-		case http.MethodPut:
-			middlewares.SoloAdmin(handlers.UpdateSesion)(w, r)
-		case http.MethodDelete:
-			middlewares.SoloAdmin(handlers.DeleteSesion)(w, r)
+			handlers.CreateInscripcion(w, r)
 		default:
 			http.Error(w, "Metodo no permitido", http.StatusMethodNotAllowed)
 		}

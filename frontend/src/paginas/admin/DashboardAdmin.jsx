@@ -16,7 +16,7 @@ const Dashboard = () => {
     });
     if (!respuesta.ok) return [];
     const data = await respuesta.json();
-    return data.results ? data.results : (Array.isArray(data) ? data : []);
+    return (data && data.results) ? data.results : (Array.isArray(data) ? data : []);
   };
 
   useEffect(() => {
@@ -57,18 +57,13 @@ const Dashboard = () => {
     return estado === "pendiente";
   }).length;
 
-  const hoy = new Date();
-  const proximosEventos = eventos
-    .filter(e => {
-      const fecha = new Date(e.fecha_inicio || e.FechaInicio || "");
-      return fecha >= hoy;
-    })
+  const eventosMostrar = eventos
     .sort((a, b) => {
       const fa = new Date(a.fecha_inicio || a.FechaInicio || "");
       const fb = new Date(b.fecha_inicio || b.FechaInicio || "");
-      return fa - fb;
+      return fb - fa; // Más recientes primero
     })
-    .slice(0, 5);
+    .slice(0, 10);
 
   const obtenerEstadoEvento = (evento) => {
     const capacidad = evento.capacidad_maxima || evento.CapacidadMaxima || evento.capacidad || 0;
@@ -228,11 +223,11 @@ const Dashboard = () => {
       <div className="db-inferior">
 
         <div className="db-tabla-wrapper">
-          <h3>Próximos Eventos</h3>
+          <h3>Eventos Recientes</h3>
           {cargando ? (
             <p className="db-vacio">Cargando...</p>
-          ) : proximosEventos.length === 0 ? (
-            <p className="db-vacio">No hay eventos próximos.</p>
+          ) : eventosMostrar.length === 0 ? (
+            <p className="db-vacio">No hay eventos recientes.</p>
           ) : (
             <table className="db-tabla">
               <thead>
@@ -244,7 +239,7 @@ const Dashboard = () => {
                 </tr>
               </thead>
               <tbody>
-                {proximosEventos.map(evento => {
+                {eventosMostrar.map(evento => {
                   const id = evento.id_evento || evento.ID;
                   const nombre = evento.nombre || evento.Nombre || "Sin nombre";
                   const fecha = formatearFecha(evento.fecha_inicio || evento.FechaInicio);

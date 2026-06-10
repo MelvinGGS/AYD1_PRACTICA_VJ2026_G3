@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"context"
 	"database/sql"
 	"encoding/json"
 	"fmt"
@@ -11,6 +12,7 @@ import (
 
 	"eventcore/config"
 	"eventcore/models"
+	"eventcore/utils"
 )
 
 // GetEventos devuelve la lista de todos los eventos
@@ -54,6 +56,10 @@ func GetEventos(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			http.Error(w, "Error al consultar evento: "+err.Error(), http.StatusInternalServerError)
 			return
+		}
+
+		if !e.EsGratuito {
+			e.Tarifas = fetchTarifasForEvento(r.Context(), e.ID)
 		}
 
 		w.Header().Set("Content-Type", "application/json")
@@ -146,6 +152,9 @@ func GetEventos(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "Error al procesar eventos: "+err.Error(), http.StatusInternalServerError)
 			return
 		}
+		if !e.EsGratuito {
+			e.Tarifas = fetchTarifasForEvento(r.Context(), e.ID)
+		}
 		eventos = append(eventos, e)
 	}
 
@@ -155,6 +164,40 @@ func GetEventos(w http.ResponseWriter, r *http.Request) {
 		"limit":   limit,
 		"results": eventos,
 	})
+}
+
+func fetchTarifasForEvento(ctx context.Context, idEvento int) []models.TarifaEvento {
+	var tarifas []models.TarifaEvento
+	rowsT, errT := config.DB.QueryContext(ctx, "SELECT id_tarifa, id_evento, tipo_entrada, precio, disponibilidad_maxima FROM TarifasEvento WHERE id_evento = @p1", sql.Named("p1", idEvento))
+	if errT == nil {
+		defer rowsT.Close()
+		for rowsT.Next() {
+			var t models.TarifaEvento
+			var disp sql.NullInt32
+			if err := rowsT.Scan(&t.ID, &t.IDEvento, &t.TipoEntrada, &t.Precio, &disp); err == nil {
+				t.Nombre = t.TipoEntrada // map nicely later
+				switch t.TipoEntrada {
+				case "early_bird":
+					t.Nombre = "Early Bird"
+				case "general":
+					t.Nombre = "General"
+				case "estudiante":
+					t.Nombre = "Estudiante"
+				case "sesion_individual":
+					t.Nombre = "Sesion individual"
+				case "vip":
+					t.Nombre = "VIP / Patrocinador"
+				}
+
+				if disp.Valid {
+					d := int(disp.Int32)
+					t.DisponibilidadMaxima = &d
+				}
+				tarifas = append(tarifas, t)
+			}
+		}
+	}
+	return tarifas
 }
 
 // CreateEvento registra un nuevo evento en la base de datos
@@ -169,6 +212,7 @@ func CreateEvento(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Cuerpo de la peticion invalido", http.StatusBadRequest)
 		return
 	}
+
 
 	// Validaciones básicas y parseo de fechas
 	if strings.TrimSpace(req.Nombre) == "" || strings.TrimSpace(req.Descripcion) == "" {
@@ -288,6 +332,33 @@ func CreateEvento(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		http.Error(w, "Error al insertar evento: "+err.Error(), http.StatusInternalServerError)
 		return
+	}
+
+	if !req.EsGratuito && len(req.Tarifas) > 0 {
+		for _, tarifa := range req.Tarifas {
+			var disp interface{}
+			if tarifa.DisponibilidadMaxima != nil {
+				disp = *tarifa.DisponibilidadMaxima
+			} else {
+				disp = sql.NullInt32{}
+			}
+
+			// Normalizar tipo_entrada para que coincida con el CHECK constraint de la DB
+			tipoEntrada := tarifa.TipoEntrada
+			if tipoEntrada == "sesion" {
+				tipoEntrada = "sesion_individual"
+			}
+
+			tarifaQuery := `
+				INSERT INTO TarifasEvento (id_evento, tipo_entrada, precio, disponibilidad_maxima, descripcion)
+				VALUES (@p1, @p2, @p3, @p4, @p5)
+			`
+			_, errT := config.DB.Exec(tarifaQuery, newID, tipoEntrada, tarifa.Precio, disp, "Tarifa de tipo "+tipoEntrada)
+			if errT != nil {
+				// Solo loggeamos el error pero el evento se crea
+				fmt.Println("Error insertando tarifa:", errT)
+			}
+		}
 	}
 
 	w.Header().Set("Content-Type", "application/json")
@@ -471,4 +542,46 @@ func DeleteEvento(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]string{"message": "Evento cancelado/eliminado exitosamente"})
+}
+
+func SendInvitacion(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Metodo no permitido", http.StatusMethodNotAllowed)
+		return
+	}
+	var req struct {
+		IDEvento  int `json:"id_evento"`
+		IDUsuario int `json:"id_usuario"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		http.Error(w, "Cuerpo invalido", http.StatusBadRequest)
+		return
+	}
+	if req.IDEvento <= 0 || req.IDUsuario <= 0 {
+		http.Error(w, "Datos faltantes", http.StatusBadRequest)
+		return
+	}
+
+	// Obtener datos para correo PRIMERO
+	var email, nombre, eventoNombre, fechaInicio string
+	err := config.DB.QueryRowContext(r.Context(), "SELECT u.correo_electronico, u.nombre_completo, e.nombre, CONVERT(NVARCHAR(10), e.fecha_inicio, 120) FROM Usuarios u, Eventos e WHERE u.id_usuario = @p1 AND e.id_evento = @p2", sql.Named("p1", req.IDUsuario), sql.Named("p2", req.IDEvento)).Scan(&email, &nombre, &eventoNombre, &fechaInicio)
+	if err != nil {
+		http.Error(w, "Error obteniendo datos para correo de invitacion: "+err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	codigo, _ := generarCodigoOTP()
+
+	// Guardar en DB
+	_, err = config.DB.ExecContext(r.Context(), "INSERT INTO CodigosInvitacion (id_evento, codigo, correo_destinatario) VALUES (@p1, @p2, @p3)", sql.Named("p1", req.IDEvento), sql.Named("p2", codigo), sql.Named("p3", email))
+	if err != nil {
+		http.Error(w, "Error al generar codigo: "+err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	// Enviar correo
+	utils.EnviarCorreoInvitacion(email, nombre, eventoNombre, fechaInicio, codigo)
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]string{"message": "Invitacion enviada"})
 }
