@@ -13,6 +13,9 @@ type Pago struct {
 	ComprobanteURL        *string   `json:"comprobante_url,omitempty"`
 	ReferenciaTransaccion *string   `json:"referencia_transaccion,omitempty"`
 	FechaPago             time.Time `json:"fecha_pago"`
+	EventoNombre          string    `json:"evento_nombre,omitempty"`
+	TipoEntrada           string    `json:"tipo_entrada,omitempty"`
+	UsuarioNombre         string    `json:"usuario_nombre,omitempty"`
 }
 
 // PagoRequest para crear pagos
@@ -35,6 +38,8 @@ type Reembolso struct {
 	ComprobanteURL  *string    `json:"comprobante_reembolso_url,omitempty"`
 	FechaSolicitud  time.Time  `json:"fecha_solicitud"`
 	FechaResolucion *time.Time `json:"fecha_resolucion,omitempty"`
+	EventoNombre    string     `json:"evento_nombre,omitempty"`
+	UsuarioNombre   string     `json:"usuario_nombre,omitempty"`
 }
 
 // ReembolsoRequest para solicitar reembolso

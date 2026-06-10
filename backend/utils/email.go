@@ -2,6 +2,8 @@ package utils
 
 import (
 	"bytes"
+	"crypto/rand"
+	"encoding/hex"
 	"fmt"
 	"html/template"
 	"log"
@@ -10,6 +12,13 @@ import (
 	"path/filepath"
 	"runtime"
 )
+
+// GenerarToken crea un string aleatorio
+func GenerarToken() string {
+	b := make([]byte, 16)
+	rand.Read(b)
+	return hex.EncodeToString(b)
+}
 
 // obtenerRutaPlantillas devuelve la ruta
 func obtenerRutaPlantillas() string {
@@ -141,6 +150,98 @@ func EnviarCorreoReembolsoProcesado(destinatario, nombreUsuario, nombreEvento, m
 		destinatario,
 		"Reembolso Procesado - EVENTCORE",
 		"email-reembolso-procesado.html",
+		datos,
+	)
+}
+
+// EnviarCorreoInvitacion envía el código de invitación para un evento
+func EnviarCorreoInvitacion(destinatario, nombreUsuario, nombreEvento, fechaInicio, codigoInvitacion string) error {
+	datos := struct {
+		NombreUsuario    string
+		NombreEvento     string
+		FechaInicio      string
+		CodigoInvitacion string
+	}{
+		NombreUsuario:    nombreUsuario,
+		NombreEvento:     nombreEvento,
+		FechaInicio:      fechaInicio,
+		CodigoInvitacion: codigoInvitacion,
+	}
+
+	return EnviarCorreoHTML(
+		destinatario,
+		"Invitación Exclusiva - EVENTCORE",
+		"email-invitacion-evento.html",
+		datos,
+	)
+}
+
+// EnviarCorreoInscripcion envia el correo de inscripcion usando la plantilla oficial
+func EnviarCorreoInscripcion(destinatario, nombreUsuario, nombreEvento, fechaInicio, horaInicio, lugarOEnlace, tipoEntrada string) error {
+	datos := struct {
+		NombreUsuario string
+		NombreEvento  string
+		FechaInicio   string
+		HoraInicio    string
+		LugarOEnlace  string
+		TipoEntrada   string
+	}{
+		NombreUsuario: nombreUsuario,
+		NombreEvento:  nombreEvento,
+		FechaInicio:   fechaInicio,
+		HoraInicio:    horaInicio,
+		LugarOEnlace:  lugarOEnlace,
+		TipoEntrada:   tipoEntrada,
+	}
+
+	return EnviarCorreoHTML(
+		destinatario,
+		"Inscripción Confirmada - EVENTCORE",
+		"email-inscripcion-aprobada.html",
+		datos,
+	)
+}
+
+// EnviarCorreoPagoConfirmado envia el correo de pago
+func EnviarCorreoPagoConfirmado(destinatario, nombreUsuario, referencia, nombreEvento, metodoPago, monto string) error {
+	datos := struct {
+		NombreUsuario         string
+		ReferenciaTransaccion string
+		NombreEvento          string
+		MetodoPago            string
+		MontoPagado           string
+	}{
+		NombreUsuario:         nombreUsuario,
+		ReferenciaTransaccion: referencia,
+		NombreEvento:          nombreEvento,
+		MetodoPago:            metodoPago,
+		MontoPagado:           monto,
+	}
+
+	return EnviarCorreoHTML(
+		destinatario,
+		"Pago Confirmado - EVENTCORE",
+		"email-pago-confirmado.html",
+		datos,
+	)
+}
+
+// EnviarCorreoAlertaSeguridad envia la alerta de cambio de tarjeta
+func EnviarCorreoAlertaSeguridad(destinatario, nombreUsuario, ultimos4, fechaHora string) error {
+	datos := struct {
+		NombreUsuario   string
+		Ultimos4Digitos string
+		FechaHoraCambio string
+	}{
+		NombreUsuario:   nombreUsuario,
+		Ultimos4Digitos: ultimos4,
+		FechaHoraCambio: fechaHora,
+	}
+
+	return EnviarCorreoHTML(
+		destinatario,
+		"Alerta de Seguridad - Cambio de Tarjeta",
+		"email-alerta-seguridad.html",
 		datos,
 	)
 }
