@@ -351,12 +351,19 @@ func UpdateMiPerfil(w http.ResponseWriter, r *http.Request) {
 		Organizacion string `json:"organizacion"`
 		Cargo        string `json:"cargo"`
 		Pais         string `json:"pais"`
-		FotoPerfil   string `json:"fotoPerfil"`
+		FotografiaURL string `json:"fotografia_url,omitempty"`
+		FotoPerfil   string `json:"fotoPerfil,omitempty"`
 	}
 
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		http.Error(w, "Cuerpo inválido", http.StatusBadRequest)
 		return
+	}
+
+	// Usar fotografia_url si se envía, sino fotoPerfil (compatibilidad)
+	fotoURL := req.FotografiaURL
+	if fotoURL == "" {
+		fotoURL = req.FotoPerfil
 	}
 
 	query := `
@@ -365,7 +372,7 @@ func UpdateMiPerfil(w http.ResponseWriter, r *http.Request) {
 		WHERE id_usuario = @p7
 	`
 
-	_, err := config.DB.ExecContext(r.Context(), query, sql.Named("p1", req.Nombre), sql.Named("p2", req.Telefono), sql.Named("p3", req.Organizacion), sql.Named("p4", req.Cargo), sql.Named("p5", req.Pais), sql.Named("p6", req.FotoPerfil), sql.Named("p7", idUsuario))
+	_, err := config.DB.ExecContext(r.Context(), query, sql.Named("p1", req.Nombre), sql.Named("p2", req.Telefono), sql.Named("p3", req.Organizacion), sql.Named("p4", req.Cargo), sql.Named("p5", req.Pais), sql.Named("p6", fotoURL), sql.Named("p7", idUsuario))
 	if err != nil {
 		http.Error(w, "Error al actualizar perfil: "+err.Error(), http.StatusInternalServerError)
 		return

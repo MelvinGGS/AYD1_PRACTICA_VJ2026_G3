@@ -1,2 +1,4 @@
 .env
-make.md
+eventcore
+*.log
+uploads/
