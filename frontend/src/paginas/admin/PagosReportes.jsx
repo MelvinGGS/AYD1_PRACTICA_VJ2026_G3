@@ -15,6 +15,9 @@ const PagosReportes = () => {
   const [reporteActivo, setReporteActivo] = useState('ingresos');
   const [ingresos, setIngresos] = useState([]);
   const [eventosRealizados, setEventosRealizados] = useState([]);
+  const [cancelaciones, setCancelaciones] = useState([]);
+  const [ocupacion, setOcupacion] = useState([]);
+  const [logs, setLogs] = useState([]);
   const [cargando, setCargando] = useState(false);
 
   const token = localStorage.getItem('token');
@@ -34,11 +37,14 @@ const PagosReportes = () => {
   useEffect(() => {
     if (reporteActivo === 'ingresos') {
       cargarIngresos();
-      return;
-    }
-
-    if (reporteActivo === 'eventos') {
+    } else if (reporteActivo === 'eventos') {
       cargarEventosRealizados();
+    } else if (reporteActivo === 'cancelaciones') {
+      cargarCancelaciones();
+    } else if (reporteActivo === 'ocupacion') {
+      cargarOcupacion();
+    } else if (reporteActivo === 'logs') {
+      cargarLogs();
     }
   }, [reporteActivo]);
 
@@ -114,6 +120,130 @@ const PagosReportes = () => {
     }
   };
 
+  const cargarCancelaciones = async () => {
+    setCargando(true);
+    try {
+      const res = await fetch(`${API_URL}/api/reembolsos`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+
+      if (!res.ok) {
+        const error = await res.text();
+        throw new Error(error || 'No se pudo cargar cancelaciones');
+      }
+
+      const data = await res.json();
+      const formateados = (data || []).map((r) => ({
+        id: r.id_solicitud,
+        usuario: r.usuario_nombre || r.usuario || `Ins. #${r.id_inscripcion}`,
+        evento: r.evento_nombre || '-',
+        fechaSol: date(r.fecha_solicitud),
+        monto: money(r.monto_reembolso),
+        estado: r.estado === 'pendiente' ? 'En Revision' : (r.estado === 'aprobado' || r.estado === 'aprobada' || r.estado === 'procesada' ? 'Aprobado' : r.estado),
+      }));
+
+      setCancelaciones(formateados);
+    } catch (error) {
+      console.error(error);
+      Swal.fire({
+        icon: 'error',
+        title: 'Error al cargar cancelaciones',
+        text: error.message,
+        confirmButtonColor: 'var(--color-primario)',
+      });
+    } finally {
+      setCargando(false);
+    }
+  };
+
+  const cargarOcupacion = async () => {
+    setCargando(true);
+    try {
+      const data = await pedirDatos('/api/reportes/ocupacion?top=10');
+      const formateados = (data || []).map((item) => ({
+        id: item.id_sesion,
+        titulo: item.titulo || '-',
+        capacidad: Number(item.cupo_maximo || 0),
+        inscritos: Number(item.asistentes || 0),
+        porcentaje: Number(item.porcentaje || 0),
+      }));
+
+      setOcupacion(formateados);
+    } catch (error) {
+      console.error(error);
+      Swal.fire({
+        icon: 'error',
+        title: 'Error al cargar ocupacion',
+        text: error.message,
+        confirmButtonColor: 'var(--color-primario)',
+      });
+    } finally {
+      setCargando(false);
+    }
+  };
+
+  const cargarLogs = async () => {
+    setCargando(true);
+    try {
+      const data = await pedirDatos('/api/reportes/audit-log');
+      const formateados = (data || []).map((item) => ({
+        id: item.id_log,
+        fecha: date(item.fecha),
+        usuario: item.actor_email?.String || item.actor_email || `Usuario #${item.id_usuario?.Int32 || item.id_usuario || '-'}`,
+        accion: item.accion || '-',
+        modulo: item.entidad_afectada || '-',
+        descripcion: item.descripcion || '-',
+        ip: item.ip?.String || item.ip || '-',
+      }));
+
+      setLogs(formateados);
+    } catch (error) {
+      console.error(error);
+      Swal.fire({
+        icon: 'error',
+        title: 'Error al cargar logs',
+        text: error.message,
+        confirmButtonColor: 'var(--color-primario)',
+      });
+    } finally {
+      setCargando(false);
+    }
+  };
+
+  const aprobarReembolso = async (id) => {
+    try {
+      const res = await fetch(`${API_URL}/api/reembolsos?id=${id}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ estado: 'aprobada' }),
+      });
+
+      if (!res.ok) {
+        const error = await res.text();
+        throw new Error(error || 'No se pudo aprobar el reembolso');
+      }
+
+      Swal.fire({
+        icon: 'success',
+        title: 'Reembolso aprobado',
+        text: 'La solicitud fue actualizada correctamente.',
+        confirmButtonColor: 'var(--color-primario)',
+      });
+      cargarCancelaciones();
+    } catch (error) {
+      console.error(error);
+      Swal.fire({
+        icon: 'error',
+        title: 'Error al aprobar',
+        text: error.message,
+        confirmButtonColor: 'var(--color-primario)',
+      });
+    }
+  };
+
   const tabStyle = (isActive) => ({
     padding: '10px 15px',
     cursor: 'pointer',
@@ -149,37 +279,13 @@ const PagosReportes = () => {
 
       <div style={{ backgroundColor: 'var(--frosted-white)', padding: '20px', borderRadius: '8px', boxShadow: '0 2px 4px rgba(0,0,0,0.1)' }}>
         <div style={{ display: 'flex', gap: '10px', marginBottom: '25px', flexWrap: 'wrap', alignItems: 'center' }}>
-          <button style={tabStyle(reporteActivo === 'ingresos')} onClick={() => setReporteActivo('ingresos')}>
-            Detalle de Ingresos
-          </button>
-          <button style={tabStyle(reporteActivo === 'eventos')} onClick={() => setReporteActivo('eventos')}>
-            Eventos Realizados
-          </button>
-          <button style={tabStyle(reporteActivo === 'ocupacion')} onClick={() => setReporteActivo('ocupacion')}>
-            % de Ocupacion
-          </button>
-          <button style={tabStyle(reporteActivo === 'cancelaciones')} onClick={() => setReporteActivo('cancelaciones')}>
-            Cancelaciones
-          </button>
-          <button style={tabStyle(reporteActivo === 'logs')} onClick={() => setReporteActivo('logs')}>
-            Log del Sistema
-          </button>
-          <button style={tabStyle(reporteActivo === 'grafico')} onClick={() => setReporteActivo('grafico')}>
-            Reporte Grafico
-          </button>
-          <button style={{
-            backgroundColor: 'var(--text-dark)',
-            color: 'white',
-            border: 'none',
-            padding: '10px 20px',
-            borderRadius: '5px',
-            cursor: 'pointer',
-            fontWeight: 'bold',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px',
-            marginLeft: '10px',
-          }}>
+          <button style={tabStyle(reporteActivo === 'ingresos')} onClick={() => setReporteActivo('ingresos')}>Detalle de Ingresos</button>
+          <button style={tabStyle(reporteActivo === 'eventos')} onClick={() => setReporteActivo('eventos')}>Eventos Realizados</button>
+          <button style={tabStyle(reporteActivo === 'ocupacion')} onClick={() => setReporteActivo('ocupacion')}>% de Ocupacion</button>
+          <button style={tabStyle(reporteActivo === 'cancelaciones')} onClick={() => setReporteActivo('cancelaciones')}>Cancelaciones</button>
+          <button style={tabStyle(reporteActivo === 'logs')} onClick={() => setReporteActivo('logs')}>Log del Sistema</button>
+          <button style={tabStyle(reporteActivo === 'grafico')} onClick={() => setReporteActivo('grafico')}>Reporte Grafico</button>
+          <button style={{ backgroundColor: 'var(--text-dark)', color: 'white', border: 'none', padding: '10px 20px', borderRadius: '5px', cursor: 'pointer', fontWeight: 'bold', display: 'flex', alignItems: 'center', gap: '8px', marginLeft: '10px' }}>
             <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
             </svg>
@@ -200,16 +306,8 @@ const PagosReportes = () => {
               </tr>
             </thead>
             <tbody>
-              {cargando && (
-                <tr>
-                  <td style={tdStyle} colSpan="6">Cargando reporte...</td>
-                </tr>
-              )}
-              {!cargando && ingresos.length === 0 && (
-                <tr>
-                  <td style={tdStyle} colSpan="6">No hay ingresos para mostrar.</td>
-                </tr>
-              )}
+              {cargando && <tr><td style={tdStyle} colSpan="6">Cargando reporte...</td></tr>}
+              {!cargando && ingresos.length === 0 && <tr><td style={tdStyle} colSpan="6">No hay ingresos para mostrar.</td></tr>}
               {!cargando && ingresos.map((row) => (
                 <tr key={row.id} style={{ borderBottom: '1px solid #eee' }}>
                   <td style={{ ...tdStyle, fontWeight: 'bold' }}>{row.tipoEntrada}</td>
@@ -238,16 +336,8 @@ const PagosReportes = () => {
               </tr>
             </thead>
             <tbody>
-              {cargando && (
-                <tr>
-                  <td style={tdStyle} colSpan="7">Cargando historial...</td>
-                </tr>
-              )}
-              {!cargando && eventosRealizados.length === 0 && (
-                <tr>
-                  <td style={tdStyle} colSpan="7">No hay eventos realizados para mostrar.</td>
-                </tr>
-              )}
+              {cargando && <tr><td style={tdStyle} colSpan="7">Cargando historial...</td></tr>}
+              {!cargando && eventosRealizados.length === 0 && <tr><td style={tdStyle} colSpan="7">No hay eventos realizados para mostrar.</td></tr>}
               {!cargando && eventosRealizados.map((row) => (
                 <tr key={row.id} style={{ borderBottom: '1px solid #eee' }}>
                   <td style={{ ...tdStyle, fontWeight: 'bold' }}>{row.nombre}</td>
@@ -267,24 +357,6 @@ const PagosReportes = () => {
           </table>
         )}
 
-        {reporteActivo === 'ocupacion' && (
-          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-            <thead>
-              <tr style={{ backgroundColor: 'var(--frosted-light)', textAlign: 'left' }}>
-                <th style={thStyle}>Evento / Sesion</th>
-                <th style={thStyle}>Capacidad Total</th>
-                <th style={thStyle}>Inscritos</th>
-                <th style={thStyle}>% Ocupacion</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td style={tdStyle} colSpan="4">Pendiente de conexion.</td>
-              </tr>
-            </tbody>
-          </table>
-        )}
-
         {reporteActivo === 'cancelaciones' && (
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
             <thead>
@@ -298,9 +370,58 @@ const PagosReportes = () => {
               </tr>
             </thead>
             <tbody>
-              <tr>
-                <td style={tdStyle} colSpan="6">Pendiente de conexion.</td>
+              {cargando && <tr><td style={tdStyle} colSpan="6">Cargando cancelaciones...</td></tr>}
+              {!cargando && cancelaciones.length === 0 && <tr><td style={tdStyle} colSpan="6">No hay cancelaciones para mostrar.</td></tr>}
+              {!cargando && cancelaciones.map((row) => (
+                <tr key={row.id} style={{ borderBottom: '1px solid #eee' }}>
+                  <td style={{ ...tdStyle, fontWeight: 'bold' }}>{row.usuario}</td>
+                  <td style={tdStyle}>{row.evento}</td>
+                  <td style={tdStyle}>{row.fechaSol}</td>
+                  <td style={tdStyle}>{row.monto}</td>
+                  <td style={tdStyle}>
+                    <span style={{ backgroundColor: row.estado === 'Aprobado' ? '#d4edda' : '#fff3cd', color: row.estado === 'Aprobado' ? '#155724' : '#856404', padding: '4px 8px', borderRadius: '4px', fontSize: '12px', fontWeight: 'bold' }}>
+                      {row.estado}
+                    </span>
+                  </td>
+                  <td style={tdStyle}>
+                    {row.estado === 'En Revision' && (
+                      <button onClick={() => aprobarReembolso(row.id)} style={{ padding: '5px 10px', cursor: 'pointer', backgroundColor: 'var(--frosted-blue)', border: 'none', color: 'white', borderRadius: '3px' }}>Aprobar y Enviar PDF</button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+
+        {reporteActivo === 'ocupacion' && (
+          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+            <thead>
+              <tr style={{ backgroundColor: 'var(--frosted-light)', textAlign: 'left' }}>
+                <th style={thStyle}>Evento / Sesion</th>
+                <th style={thStyle}>Capacidad Total</th>
+                <th style={thStyle}>Inscritos</th>
+                <th style={thStyle}>% Ocupacion</th>
               </tr>
+            </thead>
+            <tbody>
+              {cargando && <tr><td style={tdStyle} colSpan="4">Cargando ocupacion...</td></tr>}
+              {!cargando && ocupacion.length === 0 && <tr><td style={tdStyle} colSpan="4">No hay datos de ocupacion para mostrar.</td></tr>}
+              {!cargando && ocupacion.map((row) => (
+                <tr key={row.id} style={{ borderBottom: '1px solid #eee' }}>
+                  <td style={{ ...tdStyle, fontWeight: 'bold' }}>{row.titulo}</td>
+                  <td style={tdStyle}>{row.capacidad}</td>
+                  <td style={tdStyle}>{row.inscritos}</td>
+                  <td style={tdStyle}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                      <div style={{ width: '120px', height: '10px', backgroundColor: '#eee', borderRadius: '5px', overflow: 'hidden' }}>
+                        <div style={{ width: `${Math.min(row.porcentaje, 100)}%`, height: '100%', backgroundColor: 'var(--frosted-blue)' }}></div>
+                      </div>
+                      <span style={{ fontWeight: 'bold' }}>{row.porcentaje.toFixed(2)}%</span>
+                    </div>
+                  </td>
+                </tr>
+              ))}
             </tbody>
           </table>
         )}
@@ -313,24 +434,31 @@ const PagosReportes = () => {
                 <th style={thStyle}>Usuario</th>
                 <th style={thStyle}>Accion Realizada</th>
                 <th style={thStyle}>Modulo</th>
+                <th style={thStyle}>Detalle</th>
+                <th style={thStyle}>IP</th>
               </tr>
             </thead>
             <tbody>
-              <tr>
-                <td style={tdStyle} colSpan="4">Pendiente de conexion.</td>
-              </tr>
+              {cargando && <tr><td style={tdStyle} colSpan="6">Cargando logs...</td></tr>}
+              {!cargando && logs.length === 0 && <tr><td style={tdStyle} colSpan="6">No hay logs para mostrar.</td></tr>}
+              {!cargando && logs.map((row) => (
+                <tr key={row.id} style={{ borderBottom: '1px solid #eee' }}>
+                  <td style={{ ...tdStyle, color: 'var(--frosted-gray)' }}>{row.fecha}</td>
+                  <td style={{ ...tdStyle, fontWeight: 'bold' }}>{row.usuario}</td>
+                  <td style={tdStyle}>{row.accion}</td>
+                  <td style={tdStyle}>{row.modulo}</td>
+                  <td style={tdStyle}>{row.descripcion}</td>
+                  <td style={tdStyle}>{row.ip}</td>
+                </tr>
+              ))}
             </tbody>
           </table>
         )}
 
         {reporteActivo === 'grafico' && (
           <div style={{ padding: '20px', border: '1px solid #eee', borderRadius: '8px' }}>
-            <h3 style={{ color: 'var(--frosted-blue)', textAlign: 'center', marginBottom: '30px' }}>
-              Comparativa: Ingresos vs Reembolsos
-            </h3>
-            <p style={{ textAlign: 'center', color: 'var(--frosted-gray)', margin: 0 }}>
-              Pendiente de conexion.
-            </p>
+            <h3 style={{ color: 'var(--frosted-blue)', textAlign: 'center', marginBottom: '30px' }}>Comparativa: Ingresos vs Reembolsos</h3>
+            <p style={{ textAlign: 'center', color: 'var(--frosted-gray)', margin: 0 }}>Pendiente de conexion.</p>
           </div>
         )}
       </div>
