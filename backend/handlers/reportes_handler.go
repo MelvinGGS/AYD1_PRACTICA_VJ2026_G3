@@ -48,7 +48,7 @@ FROM Eventos e
 LEFT JOIN Inscripciones i ON i.id_evento = e.id_evento AND i.estado IN ('aprobada','confirmada')
 LEFT JOIN Pagos pago ON pago.id_inscripcion = i.id_inscripcion AND pago.estado = 'confirmado'
 LEFT JOIN SolicitudesCancelacion sc ON sc.id_inscripcion = i.id_inscripcion AND sc.estado IN ('aprobada','procesada')
-WHERE e.fecha_inicio BETWEEN @desde AND @hasta
+WHERE e.fecha_inicio >= @desde AND e.fecha_inicio < DATEADD(DAY, 1, @hasta)
 GROUP BY e.id_evento, e.nombre, e.fecha_inicio, e.fecha_fin, e.estado
 ORDER BY e.fecha_inicio DESC
 OFFSET @offset ROWS FETCH NEXT @limit ROWS ONLY
@@ -91,12 +91,28 @@ func IngresosDetalle(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	desde := q.Get("desde")
 	hasta := q.Get("hasta")
+	mes := q.Get("mes")
+	args := []interface{}{}
+	filtroFecha := "pago.fecha_pago >= DATEADD(MONTH, -1, GETDATE()) AND pago.fecha_pago < DATEADD(DAY, 1, CAST(GETDATE() AS DATE))"
 
-	if desde == "" {
-		desde = time.Now().AddDate(0, -1, 0).Format("2006-01-02")
+	if mes != "" && desde == "" && hasta == "" {
+		fechaMes, err := time.Parse("2006-01", mes)
+		if err != nil {
+			http.Error(w, "mes invalido. Use formato YYYY-MM", http.StatusBadRequest)
+			return
+		}
+		desde = fechaMes.Format("2006-01-02")
+		hasta = fechaMes.AddDate(0, 1, -1).Format("2006-01-02")
 	}
-	if hasta == "" {
-		hasta = time.Now().Format("2006-01-02")
+	if desde != "" || hasta != "" {
+		if desde == "" {
+			desde = time.Now().AddDate(0, -1, 0).Format("2006-01-02")
+		}
+		if hasta == "" {
+			hasta = time.Now().Format("2006-01-02")
+		}
+		filtroFecha = "pago.fecha_pago >= @desde AND pago.fecha_pago < DATEADD(DAY, 1, @hasta)"
+		args = append(args, sql.Named("desde", desde), sql.Named("hasta", hasta))
 	}
 
 	query := `
@@ -106,11 +122,11 @@ FROM Pagos pago
 JOIN Inscripciones i ON i.id_inscripcion = pago.id_inscripcion
 JOIN TarifasEvento t ON t.id_tarifa = i.id_tarifa
 LEFT JOIN SolicitudesCancelacion sc ON sc.id_inscripcion = i.id_inscripcion AND sc.estado IN ('aprobada','procesada')
-WHERE pago.fecha_pago BETWEEN @desde AND @hasta
+WHERE ` + filtroFecha + `
 GROUP BY t.tipo_entrada, pago.metodo_pago
 ORDER BY monto_total DESC
 `
-	rows, err := config.DB.Query(query, sql.Named("desde", desde), sql.Named("hasta", hasta))
+	rows, err := config.DB.Query(query, args...)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
