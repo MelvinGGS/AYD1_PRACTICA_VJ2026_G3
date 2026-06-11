@@ -4,12 +4,107 @@ import (
 	"database/sql"
 	"encoding/csv"
 	"encoding/json"
+	"net"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"eventcore/config"
+	"eventcore/middlewares"
 )
+
+func obtenerIDUsuarioLog(r *http.Request) interface{} {
+	if r == nil {
+		return nil
+	}
+
+	id := r.Context().Value(middlewares.ContextUserID)
+	switch v := id.(type) {
+	case float64:
+		return int(v)
+	case int:
+		return v
+	case string:
+		if parsed, err := strconv.Atoi(v); err == nil {
+			return parsed
+		}
+	}
+
+	return nil
+}
+
+func obtenerIPCliente(r *http.Request) string {
+	if r == nil {
+		return ""
+	}
+
+	if forwardedFor := r.Header.Get("X-Forwarded-For"); forwardedFor != "" {
+		return strings.TrimSpace(strings.Split(forwardedFor, ",")[0])
+	}
+
+	if realIP := r.Header.Get("X-Real-IP"); realIP != "" {
+		return realIP
+	}
+
+	host := r.RemoteAddr
+	if ip, _, err := net.SplitHostPort(r.RemoteAddr); err == nil {
+		host = ip
+	}
+
+	return host
+}
+
+// RegistrarLog guarda una actividad del sistema en LogActividades.
+func RegistrarLog(r *http.Request, accion, descripcion, entidad string, idEntidad int) error {
+	var idEntidadParam interface{}
+	if idEntidad > 0 {
+		idEntidadParam = idEntidad
+	}
+
+	_, err := config.DB.ExecContext(
+		r.Context(),
+		`INSERT INTO LogActividades (id_usuario, accion, descripcion, entidad_afectada, id_entidad_afectada, ip_origen)
+		 VALUES (@id_usuario, @accion, @descripcion, @entidad, @id_entidad, @ip)`,
+		sql.Named("id_usuario", obtenerIDUsuarioLog(r)),
+		sql.Named("accion", accion),
+		sql.Named("descripcion", descripcion),
+		sql.Named("entidad", entidad),
+		sql.Named("id_entidad", idEntidadParam),
+		sql.Named("ip", obtenerIPCliente(r)),
+	)
+
+	return err
+}
+
+// GuardarLogActividad permite registrar un log manualmente desde un endpoint protegido.
+func GuardarLogActividad(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Accion          string `json:"accion"`
+		Descripcion     string `json:"descripcion"`
+		EntidadAfectada string `json:"entidad_afectada"`
+		IDEntidad       int    `json:"id_entidad_afectada"`
+	}
+
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		http.Error(w, "Cuerpo invalido", http.StatusBadRequest)
+		return
+	}
+
+	if strings.TrimSpace(req.Accion) == "" || strings.TrimSpace(req.Descripcion) == "" {
+		http.Error(w, "accion y descripcion son obligatorios", http.StatusBadRequest)
+		return
+	}
+
+	if err := RegistrarLog(r, req.Accion, req.Descripcion, req.EntidadAfectada, req.IDEntidad); err != nil {
+		http.Error(w, "Error al guardar log: "+err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusCreated)
+	json.NewEncoder(w).Encode(map[string]string{"message": "Log registrado correctamente"})
+}
 
 // EventosHistorial devuelve historial de eventos con asistentes e ingresos
 func EventosHistorial(w http.ResponseWriter, r *http.Request) {

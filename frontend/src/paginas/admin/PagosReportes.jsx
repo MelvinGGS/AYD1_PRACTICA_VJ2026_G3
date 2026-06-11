@@ -17,6 +17,7 @@ const PagosReportes = () => {
   const [eventosRealizados, setEventosRealizados] = useState([]);
   const [cancelaciones, setCancelaciones] = useState([]);
   const [ocupacion, setOcupacion] = useState([]);
+  const [logs, setLogs] = useState([]);
   const [cargando, setCargando] = useState(false);
 
   const token = localStorage.getItem('token');
@@ -42,6 +43,8 @@ const PagosReportes = () => {
       cargarCancelaciones();
     } else if (reporteActivo === 'ocupacion') {
       cargarOcupacion();
+    } else if (reporteActivo === 'logs') {
+      cargarLogs();
     }
   }, [reporteActivo]);
 
@@ -171,6 +174,34 @@ const PagosReportes = () => {
       Swal.fire({
         icon: 'error',
         title: 'Error al cargar ocupacion',
+        text: error.message,
+        confirmButtonColor: 'var(--color-primario)',
+      });
+    } finally {
+      setCargando(false);
+    }
+  };
+
+  const cargarLogs = async () => {
+    setCargando(true);
+    try {
+      const data = await pedirDatos('/api/reportes/audit-log');
+      const formateados = (data || []).map((item) => ({
+        id: item.id_log,
+        fecha: date(item.fecha),
+        usuario: item.actor_email?.String || item.actor_email || `Usuario #${item.id_usuario?.Int32 || item.id_usuario || '-'}`,
+        accion: item.accion || '-',
+        modulo: item.entidad_afectada || '-',
+        descripcion: item.descripcion || '-',
+        ip: item.ip?.String || item.ip || '-',
+      }));
+
+      setLogs(formateados);
+    } catch (error) {
+      console.error(error);
+      Swal.fire({
+        icon: 'error',
+        title: 'Error al cargar logs',
         text: error.message,
         confirmButtonColor: 'var(--color-primario)',
       });
@@ -403,10 +434,23 @@ const PagosReportes = () => {
                 <th style={thStyle}>Usuario</th>
                 <th style={thStyle}>Accion Realizada</th>
                 <th style={thStyle}>Modulo</th>
+                <th style={thStyle}>Detalle</th>
+                <th style={thStyle}>IP</th>
               </tr>
             </thead>
             <tbody>
-              <tr><td style={tdStyle} colSpan="4">Pendiente de conexion.</td></tr>
+              {cargando && <tr><td style={tdStyle} colSpan="6">Cargando logs...</td></tr>}
+              {!cargando && logs.length === 0 && <tr><td style={tdStyle} colSpan="6">No hay logs para mostrar.</td></tr>}
+              {!cargando && logs.map((row) => (
+                <tr key={row.id} style={{ borderBottom: '1px solid #eee' }}>
+                  <td style={{ ...tdStyle, color: 'var(--frosted-gray)' }}>{row.fecha}</td>
+                  <td style={{ ...tdStyle, fontWeight: 'bold' }}>{row.usuario}</td>
+                  <td style={tdStyle}>{row.accion}</td>
+                  <td style={tdStyle}>{row.modulo}</td>
+                  <td style={tdStyle}>{row.descripcion}</td>
+                  <td style={tdStyle}>{row.ip}</td>
+                </tr>
+              ))}
             </tbody>
           </table>
         )}

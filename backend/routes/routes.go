@@ -256,6 +256,8 @@ func ConfigurarRutas() *http.ServeMux {
 		switch r.Method {
 		case http.MethodGet:
 			handlers.AuditLog(w, r)
+		case http.MethodPost:
+			handlers.GuardarLogActividad(w, r)
 		default:
 			http.Error(w, "Metodo no permitido", http.StatusMethodNotAllowed)
 		}
