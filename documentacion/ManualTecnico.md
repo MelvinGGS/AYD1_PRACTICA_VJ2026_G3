@@ -136,47 +136,47 @@ Durante el desarrollo de EVENTCORE se seleccionaron distintas tecnologías consi
 
 #### React
 
-    Se eligió React para el desarrollo del Frontend debido a que nos permite construir interfaces modernas utilizando componentes reutilizables. Esto nos facilitó la organización del proyecto y nos permitió dividir el trabajo entre los integrantes del equipo. Además, React ofrece una navegación dinámica que mejora la experiencia del usuario al utilizar la plataforma.
+ Se eligió React para el desarrollo del Frontend debido a que nos permite construir interfaces modernas utilizando componentes reutilizables. Esto nos facilitó la organización del proyecto y nos permitió dividir el trabajo entre los integrantes del equipo. Además, React ofrece una navegación dinámica que mejora la experiencia del usuario al utilizar la plataforma.
 
 #### React Router DOM
 
-    Se utilizó React Router DOM para administrar la navegación entre las diferentes páginas del sistema, permitiendo cambiar entre vistas sin necesidad de recargar completamente la aplicación. Esto hizo posible implementar módulos como inicio de sesión, registro, exploración de eventos, perfil de usuario y administración.
+Se utilizó React Router DOM para administrar la navegación entre las diferentes páginas del sistema, permitiendo cambiar entre vistas sin necesidad de recargar completamente la aplicación. Esto hizo posible implementar módulos como inicio de sesión, registro, exploración de eventos, perfil de usuario y administración.
 
 #### Bootstrap
 
-    Bootstrap fue utilizado para agilizar el diseño de la interfaz gráfica. Gracias a sus componentes prediseñados fue posible implementar formularios, tablas, botones, tarjetas y menús responsivos de manera más rápida. Además, nos permitió adaptar la aplicación a diferentes tamaños de pantalla sin realizar grandes modificaciones.
+Bootstrap fue utilizado para agilizar el diseño de la interfaz gráfica. Gracias a sus componentes prediseñados fue posible implementar formularios, tablas, botones, tarjetas y menús responsivos de manera más rápida. Además, nos permitió adaptar la aplicación a diferentes tamaños de pantalla sin realizar grandes modificaciones.
 
 #### CSS3
 
-    Se utilizó CSS3 para personalizar la apariencia visual del sistema, aplicando la identidad gráfica definida para EVENTCORE. Esto nos permitió trabajar con una paleta de colores ya elegida, estilos personalizados y una mejor presentación de la información.
+Se utilizó CSS3 para personalizar la apariencia visual del sistema, aplicando la identidad gráfica definida para EVENTCORE. Esto nos permitió trabajar con una paleta de colores ya elegida, estilos personalizados y una mejor presentación de la información.
 
 #### Fetch API
 
-    Para la comunicación entre el Frontend y el Backend se utilizó Fetch API. Esta herramienta se encuentra integrada en JavaScript y permite realizar solicitudes HTTP sin necesidad de instalar librerías adicionales. Su uso simplificó la comunicación con los servicios desarrollados en el Backend.
+Para la comunicación entre el Frontend y el Backend se utilizó Fetch API. Esta herramienta se encuentra integrada en JavaScript y permite realizar solicitudes HTTP sin necesidad de instalar librerías adicionales. Su uso simplificó la comunicación con los servicios desarrollados en el Backend.
 
 #### Go
 
-    Se seleccionó Go para el desarrollo del Backend debido a su rendimiento, simplicidad y capacidad para manejar múltiples solicitudes concurrentes. Además, Go posee una sintaxis clara y eficiente, lo que facilitó la implementación de servicios REST para la gestión de usuarios, eventos, sesiones e inscripciones.
+Se seleccionó Go para el desarrollo del Backend debido a su rendimiento, simplicidad y capacidad para manejar múltiples solicitudes concurrentes. Además, Go posee una sintaxis clara y eficiente, lo que facilitó la implementación de servicios REST para la gestión de usuarios, eventos, sesiones e inscripciones.
 
 #### SQL Server
 
-    SQL Server fue elegido como sistema gestor de base de datos por su estabilidad, seguridad y capacidad para manejar información relacional de forma eficiente. Esta herramienta permitió almacenar de manera organizada los datos relacionados con usuarios, eventos, pagos, sesiones y registros del sistema.
+SQL Server fue elegido como sistema gestor de base de datos por su estabilidad, seguridad y capacidad para manejar información relacional de forma eficiente. Esta herramienta permitió almacenar de manera organizada los datos relacionados con usuarios, eventos, pagos, sesiones y registros del sistema.
 
 #### JWT (JSON Web Token)
 
-    JWT fue utilizado para implementar mecanismos de autenticación y autorización. Su principal ventaja es que permite identificar a los usuarios mediante tokens seguros sin necesidad de almacenar sesiones activas en el servidor.
+JWT fue utilizado para implementar mecanismos de autenticación y autorización. Su principal ventaja es que permite identificar a los usuarios mediante tokens seguros sin necesidad de almacenar sesiones activas en el servidor.
 
 #### Middleware CORS
 
-    Se implementó un middleware CORS para permitir la comunicación entre el Frontend y el Backend, ya que durante el desarrollo ambos sistemas se ejecutaban en diferentes puertos. Esto evitó restricciones de seguridad impuestas por los navegadores.
+Se implementó un middleware CORS para permitir la comunicación entre el Frontend y el Backend, ya que durante el desarrollo ambos sistemas se ejecutaban en diferentes puertos. Esto evitó restricciones de seguridad impuestas por los navegadores.
 
 #### Git
 
-    Git fue utilizado para el control de versiones del proyecto. Gracias a esta herramienta fue posible llevar un historial de cambios, trabajar mediante ramas y resolver conflictos durante el desarrollo colaborativo.
+Git fue utilizado para el control de versiones del proyecto. Gracias a esta herramienta fue posible llevar un historial de cambios, trabajar mediante ramas y resolver conflictos durante el desarrollo colaborativo.
 
 #### GitHub
 
-    GitHub permitió centralizar el código fuente y facilitar el trabajo en equipo. Mediante el uso de ramas, pull requests y revisiones de código, los integrantes pudieron colaborar de forma organizada y mantener un control adecuado sobre las modificaciones realizadas.
+GitHub permitió centralizar el código fuente y facilitar el trabajo en equipo. Mediante el uso de ramas, pull requests y revisiones de código, los integrantes pudieron colaborar de forma organizada y mantener un control adecuado sobre las modificaciones realizadas.
 
 ### Conclusión
 
@@ -1297,7 +1297,7 @@ Este diagrama representa la organización lógica de los componentes de software
 
 <div align="center">
 
-![Componentes](imagManualT/diagrama-componentes.png)
+![Componentes](imagManualT/Diagrama_componentes.jpg)
 
 **Figura 34. Diagrama de componentes del sistema EVENTCORE.**
 
