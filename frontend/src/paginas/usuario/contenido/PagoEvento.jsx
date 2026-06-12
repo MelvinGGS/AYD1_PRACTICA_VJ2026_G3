@@ -442,7 +442,7 @@ function PagoEvento() {
                     <h3>Resumen del Pedido</h3>
 
                     <img
-                        src={evento.imagen}
+                        src={evento.imagen_banner_url || evento.imagen}
                         alt={evento.nombre}
                     />
 
@@ -453,7 +453,7 @@ function PagoEvento() {
 
                     <div className="pago-resumen-dato">
                         <span>Fecha de Inicio</span>
-                        <strong>{evento.fechaInicio}</strong>
+                        <strong>{evento.fecha_inicio ? new Date(evento.fecha_inicio).toLocaleDateString() : '-'}</strong>
                     </div>
 
                     <div className="pago-resumen-dato">

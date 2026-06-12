@@ -68,6 +68,7 @@ const Dashboard = () => {
   const obtenerEstadoEvento = (evento) => {
     const capacidad = evento.capacidad_maxima || evento.CapacidadMaxima || evento.capacidad || 0;
     const inscritos = evento.inscritos || evento.Inscritos || 0;
+    if (capacidad > 0 && inscritos >= capacidad) return "Lleno";
     if (capacidad > 0 && inscritos / capacidad >= 0.9) return "Casi Lleno";
     return "Próximo";
   };
@@ -254,8 +255,8 @@ const Dashboard = () => {
                       <td>{inscritos}/{capacidad}</td>
                       <td>
                         <span style={{
-                          backgroundColor: estadoEvento === 'Próximo' ? '#d1ecf1' : '#fff3cd',
-                          color: estadoEvento === 'Próximo' ? '#0c5460' : '#856404',
+                          backgroundColor: estadoEvento === 'Lleno' ? '#f8d7da' : estadoEvento === 'Casi Lleno' ? '#fff3cd' : '#d1ecf1',
+                          color: estadoEvento === 'Lleno' ? '#721c24' : estadoEvento === 'Casi Lleno' ? '#856404' : '#0c5460',
                           padding: '4px 8px',
                           borderRadius: '4px',
                           fontSize: '12px',

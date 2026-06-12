@@ -152,6 +152,8 @@ func RegistroAsistente(w http.ResponseWriter, r *http.Request) {
 		log.Printf("[ERROR] No se pudo enviar el correo de confirmacion a %s: %v", req.CorreoElectronico, errCorreo)
 	}
 
+	RegistrarLog(r, "REGISTRO_USUARIO", "Nuevo registro de asistente: "+req.CorreoElectronico, "Usuarios", 0)
+
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusCreated)
 	json.NewEncoder(w).Encode(map[string]string{
@@ -195,6 +197,8 @@ func ConfirmarCorreo(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// respuesta exitosa
+	RegistrarLog(r, "CONFIRMAR_CORREO", "Correo confirmado con token", "Usuarios", 0)
+
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
 	json.NewEncoder(w).Encode(map[string]string{
@@ -268,6 +272,7 @@ func Login(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// LÓGICA PARA ASISTENTE (Generación directa del JWT)
+	RegistrarLog(r, "LOGIN", "Inicio de sesion: "+req.CorreoElectronico, "Usuarios", idUsuario)
 	generarYEnviarJWT(w, idUsuario, rol)
 }
 
@@ -299,6 +304,8 @@ func VerificarAdmin2FA(w http.ResponseWriter, r *http.Request) {
 
 	// Limpiamos el token de la BD para que no se pueda reutilizar (seguridad)
 	config.DB.ExecContext(r.Context(), `UPDATE Usuarios SET token_confirmacion = NULL WHERE id_usuario = @p1`, sql.Named("p1", idUsuario))
+
+	RegistrarLog(r, "LOGIN_ADMIN_2FA", "Verificacion 2FA exitosa: "+req.CorreoElectronico, "Usuarios", idUsuario)
 
 	// Generamos el JWT definitivo
 	generarYEnviarJWT(w, idUsuario, rol)
@@ -352,6 +359,7 @@ func SolicitarRecuperacion(w http.ResponseWriter, r *http.Request) {
 	_, err = config.DB.ExecContext(r.Context(), "UPDATE Usuarios SET token_confirmacion = @p1 WHERE id_usuario = @p2", sql.Named("p1", codigoOTP), sql.Named("p2", idUsuario))
 	if err == nil {
 		utils.EnviarCorreoRecuperacion(req.CorreoElectronico, nombreCompleto, codigoOTP)
+		RegistrarLog(r, "SOLICITAR_RECUPERACION", "Solicitud de recuperacion de contrasena para: "+req.CorreoElectronico, "Usuarios", idUsuario)
 	}
 
 	w.Header().Set("Content-Type", "application/json")
@@ -396,6 +404,8 @@ func RestablecerContrasena(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Error al actualizar la contraseña", http.StatusInternalServerError)
 		return
 	}
+
+	RegistrarLog(r, "RESTABLECER_CONTRASENA", "Contrasena restablecida para usuario", "Usuarios", idUsuario)
 
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]string{"mensaje": "Contraseña actualizada correctamente. Ya puedes iniciar sesión."})

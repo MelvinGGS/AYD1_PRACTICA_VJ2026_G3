@@ -147,6 +147,8 @@ func CreatePonente(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	RegistrarLog(r, "CREAR_PONENTE", "Ponente creado: "+req.NombreCompleto, "Ponentes", newID)
+
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusCreated)
 	json.NewEncoder(w).Encode(map[string]interface{}{"message": "Ponente creado exitosamente", "id_ponente": newID})
@@ -211,6 +213,8 @@ func UpdatePonente(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	RegistrarLog(r, "ACTUALIZAR_PONENTE", "Ponente actualizado: "+req.NombreCompleto, "Ponentes", id)
+
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]string{"message": "Ponente actualizado exitosamente"})
 }
@@ -258,6 +262,8 @@ func DeletePonente(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Ponente no encontrado", http.StatusNotFound)
 		return
 	}
+
+	RegistrarLog(r, "ELIMINAR_PONENTE", "Ponente desactivado ID: "+strconv.Itoa(id), "Ponentes", id)
 
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]string{"message": "Ponente desactivado exitosamente"})
