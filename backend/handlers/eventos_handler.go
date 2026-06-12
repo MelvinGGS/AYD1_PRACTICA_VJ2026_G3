@@ -39,7 +39,8 @@ func GetEventos(w http.ResponseWriter, r *http.Request) {
 			SELECT id_evento, nombre, descripcion, fecha_inicio, fecha_fin,
 				   modalidad, ubicacion_fisica, enlace_transmision, categoria,
 				   imagen_banner_url, capacidad_maxima, estado, tipo_inscripcion,
-				   es_gratuito, id_administrador, fecha_creacion, fecha_actualizacion
+				   es_gratuito, id_administrador, fecha_creacion, fecha_actualizacion,
+				   (SELECT COUNT(*) FROM Inscripciones WHERE id_evento = Eventos.id_evento AND estado NOT IN ('cancelada', 'rechazada')) AS inscritos
 			FROM Eventos WHERE id_evento = @p1`, sql.Named("p1", id))
 
 		var e models.Evento
@@ -48,6 +49,7 @@ func GetEventos(w http.ResponseWriter, r *http.Request) {
 			&e.Modalidad, &e.UbicacionFisica, &e.EnlaceTransmision, &e.Categoria,
 			&e.ImagenBannerURL, &e.CapacidadMaxima, &e.Estado, &e.TipoInscripcion,
 			&e.EsGratuito, &e.IDAdministrador, &e.FechaCreacion, &e.FechaActualizacion,
+			&e.Inscritos,
 		)
 		if err == sql.ErrNoRows {
 			http.Error(w, "Evento no encontrado", http.StatusNotFound)
@@ -122,7 +124,8 @@ func GetEventos(w http.ResponseWriter, r *http.Request) {
 	baseQuery := `SELECT id_evento, nombre, descripcion, fecha_inicio, fecha_fin,
 				   modalidad, ubicacion_fisica, enlace_transmision, categoria,
 				   imagen_banner_url, capacidad_maxima, estado, tipo_inscripcion,
-				   es_gratuito, id_administrador, fecha_creacion, fecha_actualizacion
+				   es_gratuito, id_administrador, fecha_creacion, fecha_actualizacion,
+				   (SELECT COUNT(*) FROM Inscripciones WHERE id_evento = Eventos.id_evento AND estado NOT IN ('cancelada', 'rechazada')) AS inscritos
 			FROM Eventos`
 
 	if len(where) > 0 {
@@ -147,6 +150,7 @@ func GetEventos(w http.ResponseWriter, r *http.Request) {
 			&e.Modalidad, &e.UbicacionFisica, &e.EnlaceTransmision, &e.Categoria,
 			&e.ImagenBannerURL, &e.CapacidadMaxima, &e.Estado, &e.TipoInscripcion,
 			&e.EsGratuito, &e.IDAdministrador, &e.FechaCreacion, &e.FechaActualizacion,
+			&e.Inscritos,
 		)
 		if err != nil {
 			http.Error(w, "Error al procesar eventos: "+err.Error(), http.StatusInternalServerError)
@@ -361,6 +365,8 @@ func CreateEvento(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	_ = RegistrarLog(r, "CREAR_EVENTO", "Evento creado: "+req.Nombre, "Eventos", newID)
+
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusCreated)
 	json.NewEncoder(w).Encode(map[string]interface{}{
@@ -505,6 +511,8 @@ func UpdateEvento(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	_ = RegistrarLog(r, "ACTUALIZAR_EVENTO", "Evento actualizado ID: "+strconv.Itoa(id), "Eventos", id)
+
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]string{"message": "Evento actualizado exitosamente"})
 }
@@ -539,6 +547,8 @@ func DeleteEvento(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Evento no encontrado", http.StatusNotFound)
 		return
 	}
+
+	_ = RegistrarLog(r, "ELIMINAR_EVENTO", "Evento eliminado ID: "+strconv.Itoa(id), "Eventos", id)
 
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]string{"message": "Evento cancelado/eliminado exitosamente"})
@@ -581,6 +591,8 @@ func SendInvitacion(w http.ResponseWriter, r *http.Request) {
 
 	// Enviar correo
 	utils.EnviarCorreoInvitacion(email, nombre, eventoNombre, fechaInicio, codigo)
+
+	_ = RegistrarLog(r, "ENVIAR_INVITACION", "Invitacion enviada para evento: "+eventoNombre+" a usuario: "+email, "Eventos", req.IDEvento)
 
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]string{"message": "Invitacion enviada"})

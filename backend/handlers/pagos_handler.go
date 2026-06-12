@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -190,6 +191,8 @@ func CreatePago(w http.ResponseWriter, r *http.Request) {
 		}()
 	}
 
+	RegistrarLog(r, "CREAR_PAGO", "Pago registrado para inscripcion", "Pagos", 0)
+
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusCreated)
 	json.NewEncoder(w).Encode(map[string]interface{}{"message": "Pago registrado", "id_pago": newID})
@@ -295,6 +298,9 @@ func UpdatePago(w http.ResponseWriter, r *http.Request) {
 		config.DB.ExecContext(r.Context(), "UPDATE Inscripciones SET estado = 'rechazada' WHERE id_inscripcion = (SELECT id_inscripcion FROM Pagos WHERE id_pago = @p1)", sql.Named("p1", id))
 	}
 
+	idPago, _ := strconv.Atoi(id)
+	RegistrarLog(r, "ACTUALIZAR_PAGO", "Pago actualizado ID: "+strconv.Itoa(idPago), "Pagos", idPago)
+
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]string{"message": "Pago actualizado"})
 }
@@ -332,8 +338,8 @@ func CreateReembolso(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// 2. Validar las 48 horas de anticipación
-	now := time.Now()
-	diff := fechaInicio.Sub(now)
+	fechaInicioLocal := time.Date(fechaInicio.Year(), fechaInicio.Month(), fechaInicio.Day(), fechaInicio.Hour(), fechaInicio.Minute(), fechaInicio.Second(), fechaInicio.Nanosecond(), time.Local)
+	diff := fechaInicioLocal.Sub(time.Now())
 	if diff < 48*time.Hour {
 		http.Error(w, "La inscripción es irrevocable: faltan menos de 48 horas para el inicio del evento", http.StatusBadRequest)
 		return
@@ -355,6 +361,9 @@ func CreateReembolso(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Error al crear solicitud de reembolso: "+err.Error(), http.StatusInternalServerError)
 		return
 	}
+
+	RegistrarLog(r, "CREAR_REEMBOLSO", "Solicitud de reembolso creada para inscripcion: "+strconv.Itoa(req.IDInscripcion), "SolicitudesCancelacion", newID)
+
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusCreated)
 	json.NewEncoder(w).Encode(map[string]interface{}{"message": "Solicitud creada", "id_solicitud": newID})
@@ -462,6 +471,9 @@ func UpdateReembolso(w http.ResponseWriter, r *http.Request) {
 		// Marcar inscripción como cancelada
 		config.DB.ExecContext(r.Context(), "UPDATE Inscripciones SET estado = 'cancelada' WHERE id_inscripcion = (SELECT id_inscripcion FROM SolicitudesCancelacion WHERE id_solicitud = @p1)", sql.Named("p1", id))
 	}
+
+	idSolicitud, _ := strconv.Atoi(id)
+	RegistrarLog(r, "ACTUALIZAR_REEMBOLSO", "Solicitud de reembolso ID: "+id+" actualizada a: "+body.Estado, "SolicitudesCancelacion", idSolicitud)
 
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]string{"message": "Reembolso actualizado"})

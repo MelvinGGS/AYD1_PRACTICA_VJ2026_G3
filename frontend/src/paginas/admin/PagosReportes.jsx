@@ -194,15 +194,35 @@ const PagosReportes = () => {
     setCargando(true);
     try {
       const data = await pedirDatos('/api/reportes/audit-log');
-      const formateados = (data || []).map((item) => ({
-        id: item.id_log,
-        fecha: date(item.fecha),
-        usuario: item.actor_email?.String || item.actor_email || `Usuario #${item.id_usuario?.Int32 || item.id_usuario || '-'}`,
-        accion: item.accion || '-',
-        modulo: item.entidad_afectada || '-',
-        descripcion: item.descripcion || '-',
-        ip: item.ip?.String || item.ip || '-',
-      }));
+      const formateados = (data || []).map((item) => {
+        let usuario = '-';
+        if (item.actor_email && typeof item.actor_email === 'object' && item.actor_email.Valid) {
+          usuario = item.actor_email.String;
+        } else if (typeof item.actor_email === 'string' && item.actor_email.trim() !== '') {
+          usuario = item.actor_email;
+        } else if (item.id_usuario && typeof item.id_usuario === 'object' && item.id_usuario.Valid) {
+          usuario = `Usuario #${item.id_usuario.Int32}`;
+        } else if (typeof item.id_usuario === 'number') {
+          usuario = `Usuario #${item.id_usuario}`;
+        }
+
+        let ip = '-';
+        if (item.ip && typeof item.ip === 'object' && item.ip.Valid) {
+          ip = item.ip.String;
+        } else if (typeof item.ip === 'string') {
+          ip = item.ip;
+        }
+
+        return {
+          id: item.id_log,
+          fecha: date(item.fecha),
+          usuario,
+          accion: item.accion || '-',
+          modulo: item.entidad_afectada || '-',
+          descripcion: item.descripcion || '-',
+          ip,
+        };
+      });
 
       setLogs(formateados);
     } catch (error) {
@@ -281,14 +301,34 @@ const PagosReportes = () => {
         porcentaje: `${Number(item.porcentaje || 0).toFixed(2)}%`,
       }));
 
-      const logsPDF = (logsData || []).map((item) => ({
-        fecha: date(item.fecha),
-        usuario: item.actor_email?.String || item.actor_email || `Usuario #${item.id_usuario?.Int32 || item.id_usuario || '-'}`,
-        accion: item.accion || '-',
-        modulo: item.entidad_afectada || '-',
-        detalle: item.descripcion || '-',
-        ip: item.ip?.String || item.ip || '-',
-      }));
+      const logsPDF = (logsData || []).map((item) => {
+        let usuario = '-';
+        if (item.actor_email && typeof item.actor_email === 'object' && item.actor_email.Valid) {
+          usuario = item.actor_email.String;
+        } else if (typeof item.actor_email === 'string' && item.actor_email.trim() !== '') {
+          usuario = item.actor_email;
+        } else if (item.id_usuario && typeof item.id_usuario === 'object' && item.id_usuario.Valid) {
+          usuario = `Usuario #${item.id_usuario.Int32}`;
+        } else if (typeof item.id_usuario === 'number') {
+          usuario = `Usuario #${item.id_usuario}`;
+        }
+
+        let ip = '-';
+        if (item.ip && typeof item.ip === 'object' && item.ip.Valid) {
+          ip = item.ip.String;
+        } else if (typeof item.ip === 'string') {
+          ip = item.ip;
+        }
+
+        return {
+          fecha: date(item.fecha),
+          usuario,
+          accion: item.accion || '-',
+          modulo: item.entidad_afectada || '-',
+          detalle: item.descripcion || '-',
+          ip,
+        };
+      });
 
       const graficoPDF = (graficoData.labels || []).map((label, index) => ({
         mes: label,

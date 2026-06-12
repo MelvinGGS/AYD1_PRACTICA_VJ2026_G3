@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -56,8 +57,8 @@ func CreateInscripcion(w http.ResponseWriter, r *http.Request) {
 
 	// 1.1 Validar fecha de inscripción 
 	if tipoInscripcion == "abierta" || tipoInscripcion == "Abierta" {
-		now := time.Now()
-		if fechaInicio.Sub(now) < 24*time.Hour {
+		fechaInicioLocal := time.Date(fechaInicio.Year(), fechaInicio.Month(), fechaInicio.Day(), fechaInicio.Hour(), fechaInicio.Minute(), fechaInicio.Second(), fechaInicio.Nanosecond(), time.Local)
+		if fechaInicioLocal.Sub(time.Now()) < 24*time.Hour {
 			http.Error(w, "La inscripción para este evento de modalidad abierta ya no está disponible (debe realizarse hasta 24 horas antes del inicio)", http.StatusBadRequest)
 			return
 		}
@@ -118,8 +119,8 @@ func CreateInscripcion(w http.ResponseWriter, r *http.Request) {
 
 	// 2.05 Validar Early Bird (30 días antes del inicio del evento)
 	if ticketTipo == "early_bird" {
-		now := time.Now()
-		if fechaInicio.Sub(now) < 30*24*time.Hour {
+		fechaInicioLocal := time.Date(fechaInicio.Year(), fechaInicio.Month(), fechaInicio.Day(), fechaInicio.Hour(), fechaInicio.Minute(), fechaInicio.Second(), fechaInicio.Nanosecond(), time.Local)
+		if fechaInicioLocal.Sub(time.Now()) < 30*24*time.Hour {
 			http.Error(w, "La tarifa Early Bird ya no está disponible (aplica hasta 30 días antes del inicio del evento)", http.StatusBadRequest)
 			return
 		}
@@ -349,6 +350,8 @@ func CreateInscripcion(w http.ResponseWriter, r *http.Request) {
 			}()
 		}
 	}
+
+	RegistrarLog(r, "CREAR_INSCRIPCION", "Inscripcion creada para evento ID: "+strconv.Itoa(req.IDEvento), "Inscripciones", 0)
 
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusCreated)

@@ -145,6 +145,8 @@ func CreateTarjeta(w http.ResponseWriter, r *http.Request) {
 		}
 	}()
 
+	RegistrarLog(r, "REGISTRAR_TARJETA", "Tarjeta registrada exitosamente", "TarjetasPago", 0)
+
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusCreated)
 	json.NewEncoder(w).Encode(map[string]interface{}{
@@ -201,6 +203,8 @@ func DeleteTarjeta(w http.ResponseWriter, r *http.Request) {
 			fmt.Println("Error enviando alerta de tarjeta:", errMail)
 		}
 	}()
+
+	RegistrarLog(r, "ELIMINAR_TARJETA", "Tarjeta eliminada exitosamente", "TarjetasPago", 0)
 
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]string{"message": "Tarjeta eliminada exitosamente"})

@@ -115,10 +115,10 @@ func EventosHistorial(w http.ResponseWriter, r *http.Request) {
 	limit := q.Get("limit")
 
 	if desde == "" {
-		desde = time.Now().AddDate(-1, 0, 0).Format("2006-01-02")
+		desde = time.Now().UTC().AddDate(-1, 0, 0).Format("2006-01-02")
 	}
 	if hasta == "" {
-		hasta = time.Now().Format("2006-01-02")
+		hasta = time.Now().UTC().Format("2006-01-02")
 	}
 	p := 1
 	l := 20
@@ -201,10 +201,10 @@ func IngresosDetalle(w http.ResponseWriter, r *http.Request) {
 	}
 	if desde != "" || hasta != "" {
 		if desde == "" {
-			desde = time.Now().AddDate(0, -1, 0).Format("2006-01-02")
+			desde = time.Now().UTC().AddDate(0, -1, 0).Format("2006-01-02")
 		}
 		if hasta == "" {
-			hasta = time.Now().Format("2006-01-02")
+			hasta = time.Now().UTC().Format("2006-01-02")
 		}
 		filtroFecha = "pago.fecha_pago >= @desde AND pago.fecha_pago < DATEADD(DAY, 1, @hasta)"
 		args = append(args, sql.Named("desde", desde), sql.Named("hasta", hasta))
@@ -259,10 +259,11 @@ func OcupacionTop(w http.ResponseWriter, r *http.Request) {
 	}
 
 	query := `
-SELECT TOP (@top) s.id_sesion, s.titulo, s.cupo_maximo, COUNT(ibs.id_inscripcion_sesion) AS asistentes,
-       CASE WHEN s.cupo_maximo = 0 THEN 0 ELSE CAST(COUNT(ibs.id_inscripcion_sesion) * 1.0 / s.cupo_maximo * 100 AS DECIMAL(5,2)) END AS porcentaje
+SELECT TOP (@top) s.id_sesion, s.titulo, s.cupo_maximo, COUNT(i.id_inscripcion) AS asistentes,
+       CASE WHEN s.cupo_maximo = 0 THEN 0 ELSE CAST(COUNT(i.id_inscripcion) * 1.0 / s.cupo_maximo * 100 AS DECIMAL(5,2)) END AS porcentaje
 FROM Sesiones s
 LEFT JOIN InscripcionesSesiones ibs ON ibs.id_sesion = s.id_sesion
+LEFT JOIN Inscripciones i ON ibs.id_inscripcion = i.id_inscripcion AND i.estado NOT IN ('cancelada', 'rechazada')
 GROUP BY s.id_sesion, s.titulo, s.cupo_maximo
 ORDER BY porcentaje DESC
 `
@@ -301,10 +302,10 @@ func ReembolsosHistorial(w http.ResponseWriter, r *http.Request) {
 	hasta := q.Get("hasta")
 
 	if desde == "" {
-		desde = time.Now().AddDate(-1, 0, 0).Format("2006-01-02")
+		desde = time.Now().UTC().AddDate(-1, 0, 0).Format("2006-01-02")
 	}
 	if hasta == "" {
-		hasta = time.Now().Format("2006-01-02")
+		hasta = time.Now().UTC().Format("2006-01-02")
 	}
 
 	query := `
@@ -312,7 +313,7 @@ SELECT sc.id_solicitud, sc.id_inscripcion, u.nombre_completo, sc.monto_reembolso
 FROM SolicitudesCancelacion sc
 LEFT JOIN Inscripciones i ON i.id_inscripcion = sc.id_inscripcion
 LEFT JOIN Usuarios u ON u.id_usuario = i.id_usuario
-WHERE sc.fecha_solicitud BETWEEN @desde AND @hasta
+WHERE sc.fecha_solicitud >= @desde AND sc.fecha_solicitud < DATEADD(DAY, 1, @hasta)
 `
 	if estado != "" {
 		query += " AND sc.estado = @estado"
@@ -357,17 +358,17 @@ func AuditLog(w http.ResponseWriter, r *http.Request) {
 	hasta := q.Get("hasta")
 
 	if desde == "" {
-		desde = time.Now().AddDate(-1, 0, 0).Format("2006-01-02")
+		desde = time.Now().UTC().AddDate(-1, 0, 0).Format("2006-01-02")
 	}
 	if hasta == "" {
-		hasta = time.Now().Format("2006-01-02")
+		hasta = time.Now().UTC().Format("2006-01-02")
 	}
 
 	query := `
 SELECT l.id_log, l.id_usuario, u.correo_electronico, l.accion, l.descripcion, l.entidad_afectada, l.id_entidad_afectada, l.ip_origen, l.fecha
 FROM LogActividades l
 LEFT JOIN Usuarios u ON u.id_usuario = l.id_usuario
-WHERE l.fecha BETWEEN @desde AND @hasta
+WHERE l.fecha >= @desde AND l.fecha < DATEADD(DAY, 1, @hasta)
 `
 	if actor != "" {
 		query += " AND (u.correo_electronico = @actor OR l.id_usuario = @actor)"
@@ -375,6 +376,7 @@ WHERE l.fecha BETWEEN @desde AND @hasta
 	if accion != "" {
 		query += " AND l.accion = @accion"
 	}
+	query += " ORDER BY l.fecha DESC, l.id_log DESC"
 
 	rows, err := config.DB.Query(query, sql.Named("desde", desde), sql.Named("hasta", hasta), sql.Named("actor", actor), sql.Named("accion", accion))
 	if err != nil {

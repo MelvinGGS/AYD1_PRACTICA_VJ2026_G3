@@ -140,6 +140,8 @@ func UpdateUsuario(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	RegistrarLog(r, "ACTUALIZAR_USUARIO", "Usuario actualizado: "+u.NombreCompleto, "Usuarios", id)
+
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]string{"message": "Usuario actualizado exitosamente"})
 }
@@ -175,6 +177,8 @@ func DeleteUsuario(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Usuario no encontrado", http.StatusNotFound)
 		return
 	}
+
+	RegistrarLog(r, "ELIMINAR_USUARIO", "Usuario eliminado (borrado logico) ID: "+strconv.Itoa(id), "Usuarios", id)
 
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]string{"message": "Usuario eliminado exitosamente (borrado logico)"})
@@ -298,6 +302,8 @@ func CreateUsuarioAdmin(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	RegistrarLog(r, "CREAR_USUARIO_ADMIN", "Usuario creado por admin: "+req.NombreCompleto, "Usuarios", 0)
+
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusCreated)
 	json.NewEncoder(w).Encode(map[string]string{
@@ -378,6 +384,8 @@ func UpdateMiPerfil(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	RegistrarLog(r, "ACTUALIZAR_PERFIL", "Perfil propio actualizado", "Usuarios", 0)
+
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]string{"message": "Perfil actualizado correctamente"})
 }
@@ -415,6 +423,8 @@ func CambiarTarjeta(w http.ResponseWriter, r *http.Request) {
 			fmt.Println("Error enviando correo de seguridad:", errEmail)
 		}
 	}()
+
+	RegistrarLog(r, "ACTUALIZAR_TARJETA_PERFIL", "Actualizacion de tarjeta: ****"+req.Ultimos4, "Usuarios", idUsuario)
 
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]string{"message": "Tarjeta actualizada"})
@@ -466,6 +476,8 @@ func UpdateMiContrasena(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Error al actualizar contraseña", http.StatusInternalServerError)
 		return
 	}
+
+	RegistrarLog(r, "CAMBIAR_CONTRASENA", "Contrasena cambiada exitosamente", "Usuarios", 0)
 
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]string{"message": "Contraseña actualizada exitosamente"})

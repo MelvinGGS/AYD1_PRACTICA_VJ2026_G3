@@ -263,6 +263,7 @@ func CreateSesion(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	_ = RegistrarLog(r, "CREAR_SESION", "Sesion creada: "+req.Titulo, "Sesiones", newID)
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusCreated)
 	json.NewEncoder(w).Encode(map[string]interface{}{"message": "Sesion creada", "id_sesion": newID})
@@ -376,6 +377,7 @@ func UpdateSesion(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Sesion no encontrada", http.StatusNotFound)
 		return
 	}
+	_ = RegistrarLog(r, "ACTUALIZAR_SESION", "Sesion actualizada: "+req.Titulo, "Sesiones", id)
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]string{"message": "Sesion actualizada"})
 }
@@ -407,6 +409,7 @@ func DeleteSesion(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Sesion no encontrada", http.StatusNotFound)
 		return
 	}
+	_ = RegistrarLog(r, "ELIMINAR_SESION", "Sesion cancelada ID: "+strconv.Itoa(id), "Sesiones", id)
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]string{"message": "Sesion cancelada"})
 }

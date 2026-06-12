@@ -22,6 +22,7 @@ type Evento struct {
 	FechaCreacion     time.Time `json:"fecha_creacion"`
 	FechaActualizacion time.Time `json:"fecha_actualizacion"`
 	Tarifas           []TarifaEvento `json:"tarifas,omitempty"`
+	Inscritos         int            `json:"inscritos"`
 }
 
 type TarifaEvento struct {
