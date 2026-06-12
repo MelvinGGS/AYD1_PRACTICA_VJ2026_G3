@@ -1,0 +1,4 @@
+.env
+eventcore
+*.log
+uploads/

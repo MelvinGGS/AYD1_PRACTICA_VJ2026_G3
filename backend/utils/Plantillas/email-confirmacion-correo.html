@@ -1,0 +1,130 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Confirma tu correo - EVENTCORE</title>
+</head>
+<body style="margin: 0; padding: 0; background-color: #D4DDE2; font-family: Arial, Helvetica, sans-serif;">
+    <!-- Tabla contenedora principal -->
+    <table border="0" cellpadding="0" cellspacing="0" width="100%" style="background-color: #D4DDE2;">
+        <tbody>
+            <tr>
+                <td align="center" style="padding: 40px 10px;">
+                    <!-- Tabla del contenido principal -->
+                    <table border="0" cellpadding="0" cellspacing="0" width="600" style="max-width: 600px; background-color: #FFFFFF; border-radius: 12px;">
+                        <tbody>
+                            <!-- Header con logo -->
+                            <tr>
+                                <td align="center" style="background-color: #5C7E8F; padding: 30px 40px; border-radius: 12px 12px 0 0;">
+                                    <table border="0" cellpadding="0" cellspacing="0" width="100%">
+                                        <tbody>
+                                            <tr>
+                                                <td align="center">
+                                                    <h1 style="margin: 0; color: #FFFFFF; font-size: 28px; font-weight: bold; letter-spacing: 2px;">EVENTCORE</h1>
+                                                </td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </td>
+                            </tr>
+                            <!-- Contenido principal -->
+                            <tr>
+                                <td style="padding: 40px 40px 20px 40px;">
+                                    <table border="0" cellpadding="0" cellspacing="0" width="100%">
+                                        <tbody>
+                                            <tr>
+                                                <td align="center">
+                                                    <h2 style="margin: 0 0 20px 0; color: #5C7E8F; font-size: 24px; font-weight: bold;">¡Bienvenido a EVENTCORE!</h2>
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td style="color: #A2A2A2; font-size: 16px; line-height: 24px; padding-bottom: 20px;">
+                                                    Hola <strong style="color: #5C7E8F;">{{.NombreUsuario}}</strong>,
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td style="color: #A2A2A2; font-size: 16px; line-height: 24px; padding-bottom: 30px;">
+                                                    Gracias por registrarte en nuestra plataforma de gestión de eventos. Para completar tu registro y activar tu cuenta, por favor utiliza el siguiente código de confirmación:
+                                                </td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </td>
+                            </tr>
+                            <!-- Bloque del código de confirmación -->
+                            <tr>
+                                <td style="padding: 0 40px 30px 40px;">
+                                    <table border="0" cellpadding="0" cellspacing="0" width="100%" style="background-color: #D4DDE2; border-radius: 12px;">
+                                        <tbody>
+                                            <tr>
+                                                <td align="center" style="padding: 30px 20px;">
+                                                    <table border="0" cellpadding="0" cellspacing="0">
+                                                        <tbody>
+                                                            <tr>
+                                                                <td align="center" style="color: #5C7E8F; font-size: 14px; text-transform: uppercase; letter-spacing: 2px; padding-bottom: 15px;">
+                                                                    Tu código de confirmación
+                                                                </td>
+                                                            </tr>
+                                                            <tr>
+                                                                <td align="center">
+                                                                    <table border="0" cellpadding="0" cellspacing="0" style="background-color: #FFFFFF; border-radius: 12px; border: 2px solid #5C7E8F;">
+                                                                        <tbody>
+                                                                            <tr>
+                                                                                <td align="center" style="padding: 20px 40px;">
+                                                                                    <span style="font-size: 36px; font-weight: bold; color: #5C7E8F; letter-spacing: 8px; font-family: 'Courier New', Courier, monospace;">{{.CodigoConfirmacion}}</span>
+                                                                                </td>
+                                                                            </tr>
+                                                                        </tbody>
+                                                                    </table>
+                                                                </td>
+                                                            </tr>
+                                                        </tbody>
+                                                    </table>
+                                                </td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </td>
+                            </tr>
+                            <!-- Información adicional -->
+                            <tr>
+                                <td style="padding: 0 40px 40px 40px;">
+                                    <table border="0" cellpadding="0" cellspacing="0" width="100%">
+                                        <tbody>
+                                            <tr>
+                                                <td style="color: #A2A2A2; font-size: 14px; line-height: 22px; padding-bottom: 20px;">
+                                                    Ingresa este código en la plataforma para verificar tu dirección de correo electrónico y comenzar a explorar los mejores eventos.
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td style="color: #A2A2A2; font-size: 13px; line-height: 20px; border-top: 1px solid #D4DDE2; padding-top: 20px;">
+                                                    <strong style="color: #5C7E8F;">Nota de seguridad:</strong> Este código expira en 24 horas. Si no solicitaste esta verificación, puedes ignorar este correo.
+                                                </td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </td>
+                            </tr>
+                            <!-- Footer -->
+                            <tr>
+                                <td style="background-color: #5C7E8F; padding: 25px 40px; border-radius: 0 0 12px 12px;">
+                                    <table border="0" cellpadding="0" cellspacing="0" width="100%">
+                                        <tbody>
+                                            <tr>
+                                                <td align="center" style="color: #D4DDE2; font-size: 11px; line-height: 16px; padding-top: 10px;">
+                                                    Este es un correo automatico, por favor no respondas a este mensaje.
+                                                </td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+</body>
+</html>

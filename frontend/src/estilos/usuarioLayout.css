@@ -1,0 +1,72 @@
+@import "./variables.css";
+.navbar-usuario{
+    background-color: var(--color-primario);
+    padding: 12px 0;
+    box-shadow: 0 2px 10px rgba(0,0,0,.1);
+}
+
+.navbar-usuario .navbar-brand{
+    color: var(--color-blanco);
+    font-size: 1.5rem;
+    letter-spacing: 1px;
+}
+
+.navbar-usuario .navbar-brand:hover{
+    color: var(--color-fondo);
+}
+
+.navbar-usuario .nav-link{
+    color: var(--color-blanco);
+    font-weight: 500;
+    margin: 0 8px;
+    border-radius: var(--radio);
+    padding: 8px 12px !important;
+    transition: .3s;
+}
+
+.navbar-usuario .nav-link:hover{
+    background-color: rgba(255,255,255,.15);
+    color: var(--color-blanco);
+}
+
+.navbar-usuario .nav-link.active{
+    background-color: var(--color-fondo);
+    color: var(--color-primario);
+}
+
+.btn-cerrar{
+    background-color: var(--color-blanco);
+    color: var(--color-primario);
+    border: none;
+    border-radius: var(--radio);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 900;
+    line-height: 1;
+    padding: 8px 16px;
+
+}
+
+.btn-cerrar:hover,
+.btn-cerrar:active{
+    background-color: var(--color-fondo);
+    color: var(--color-primario);
+    font-weight: 900;
+}
+
+.icono-navbar{
+    width: 18px;
+    height: 18px;
+    margin-right: 8px;
+    object-fit: contain;
+}
+
+.nav-link{
+    display: flex !important;
+    align-items: center;
+}
+
+.btn-cerrar{
+    gap: 8px;
+}

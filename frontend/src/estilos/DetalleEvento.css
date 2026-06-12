@@ -1,0 +1,242 @@
+@import "./variables.css";
+
+.detalle-evento-contenedor{
+    display: flex;
+    justify-content: center;
+    padding-bottom: 32px;
+}
+
+.detalle-evento-card{
+    background-color: var(--color-blanco);
+    border-radius: var(--radio);
+    max-width: 980px;
+    overflow: hidden;
+    width: 100%;
+}
+
+.detalle-evento-imagen{
+    height: 300px;
+    object-fit: cover;
+    width: 100%;
+}
+
+.detalle-evento-cuerpo{
+    padding: 26px;
+}
+
+.detalle-evento-encabezado{
+    display: flex;
+    gap: 20px;
+    justify-content: space-between;
+}
+
+.detalle-evento-categoria{
+    color: var(--color-primario);
+    display: inline-block;
+    font-weight: 800;
+    margin-bottom: 8px;
+}
+
+.detalle-evento-encabezado h2{
+    color: var(--color-primario);
+    font-weight: 800;
+    margin-bottom: 8px;
+}
+
+.detalle-evento-encabezado p{
+    color: #495057;
+    margin-bottom: 0;
+}
+
+.detalle-evento-precio{
+    background-color: var(--color-fondo);
+    border-radius: var(--radio);
+    color: var(--color-primario);
+    font-size: 1.4rem;
+    font-weight: 900;
+    height: fit-content;
+    padding: 12px 16px;
+    white-space: nowrap;
+}
+
+.detalle-evento-datos{
+    display: grid;
+    gap: 14px;
+    grid-template-columns: repeat(3, 1fr);
+    margin: 24px 0;
+}
+
+.detalle-evento-datos div{
+    border: 1px solid var(--color-fondo);
+    border-radius: var(--radio);
+    padding: 12px;
+}
+
+.detalle-evento-datos strong{
+    color: var(--color-primario);
+    display: block;
+    font-size: .85rem;
+    margin-bottom: 4px;
+}
+
+.detalle-evento-datos span{
+    color: #495057;
+    font-weight: 600;
+}
+
+.detalle-evento-dato-amplio{
+    grid-column: span 2;
+}
+
+.detalle-evento-sesiones{
+    border-top: 1px solid var(--color-fondo);
+    padding-top: 18px;
+}
+
+.detalle-evento-sesiones h5{
+    color: var(--color-primario);
+    font-weight: 800;
+}
+
+.detalle-evento-sesiones ul{
+    margin-bottom: 0;
+    padding-left: 20px;
+}
+
+.detalle-evento-sesiones li{
+    margin-bottom: 6px;
+}
+
+.detalle-evento-acciones{
+    display: flex;
+    gap: 12px;
+    justify-content: flex-end;
+    margin-top: 24px;
+}
+
+.btn-detalle-primario,
+.btn-detalle-secundario{
+    border-radius: var(--radio);
+    font-weight: 800;
+    padding: 9px 18px;
+}
+
+.btn-detalle-primario{
+    background-color: var(--color-primario) !important;
+    border: 1px solid var(--color-primario) !important;
+    color: var(--color-blanco) !important;
+}
+
+.btn-detalle-primario:hover{
+    background-color: #4f6d7d !important;
+    border-color: #4f6d7d !important;
+}
+
+.btn-detalle-secundario{
+    background-color: var(--color-blanco);
+    border: 1px solid var(--color-secundario);
+    color: var(--color-primario);
+}
+
+.btn-detalle-secundario:hover{
+    background-color: var(--color-fondo);
+    color: var(--color-primario);
+}
+
+.detalle-evento-vacio{
+    background-color: var(--color-blanco);
+    border-radius: var(--radio);
+    margin: 0 auto;
+    max-width: 560px;
+    padding: 32px;
+    text-align: center;
+}
+
+.detalle-evento-vacio h3{
+    color: var(--color-primario);
+    font-weight: 800;
+}
+
+.modal-flotante-fondo{
+    align-items: center;
+    background-color: rgba(0, 0, 0, .45);
+    display: flex;
+    inset: 0;
+    justify-content: center;
+    padding: 20px;
+    position: fixed;
+    z-index: 1050;
+}
+
+.modal-flotante-card{
+    background-color: var(--color-blanco);
+    border-radius: var(--radio);
+    max-width: 460px;
+    padding: 26px;
+    width: 100%;
+}
+
+.modal-flotante-etiqueta{
+    color: var(--color-primario);
+    display: block;
+    font-weight: 900;
+    margin-bottom: 8px;
+}
+
+.modal-flotante-card h4{
+    color: var(--color-primario);
+    font-weight: 900;
+    margin-bottom: 10px;
+}
+
+.modal-flotante-card p{
+    color: #495057;
+}
+
+.modal-flotante-resumen{
+    align-items: center;
+    background-color: var(--color-fondo);
+    border-radius: var(--radio);
+    color: var(--color-primario);
+    display: flex;
+    justify-content: space-between;
+    margin: 18px 0;
+    padding: 12px 14px;
+}
+
+.modal-flotante-resumen span{
+    font-size: 1.2rem;
+    font-weight: 900;
+}
+
+.modal-flotante-acciones{
+    display: flex;
+    gap: 10px;
+    justify-content: flex-end;
+}
+
+@media (max-width: 768px){
+    .detalle-evento-encabezado{
+        flex-direction: column;
+    }
+
+    .detalle-evento-datos{
+        grid-template-columns: 1fr;
+    }
+
+    .detalle-evento-dato-amplio{
+        grid-column: auto;
+    }
+
+    .detalle-evento-acciones{
+        flex-direction: column;
+    }
+
+    .modal-flotante-acciones{
+        flex-direction: column;
+    }
+
+    .detalle-evento-imagen{
+        height: 220px;
+    }
+}
